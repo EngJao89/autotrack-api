@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { PutUserDto } from './dto/put-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { UserProfileResponseDto } from './dto/user-profile-response.dto';
 import { UserResponseDto } from './dto/user-response.dto';
 import { resolveDocumentType } from './utils/brazilian-documents';
 
@@ -146,8 +147,18 @@ export class UsersService {
     }
   }
 
-  async getMe(firebaseUid: string): Promise<UserResponseDto> {
-    return this.findByFirebaseUidOrThrow(firebaseUid);
+  async getMe(firebaseUid: string): Promise<UserProfileResponseDto> {
+    const user = await this.findByFirebaseUidOrThrow(firebaseUid);
+    return this.toProfile(user);
+  }
+
+  async getProfile(
+    actorUserId: string,
+    id: string,
+  ): Promise<UserProfileResponseDto> {
+    this.assertSelf(actorUserId, id);
+    const user = await this.findById(id);
+    return this.toProfile(user);
   }
 
   async replaceProfile(
@@ -247,6 +258,20 @@ export class UsersService {
       this.rethrowUniqueConflict(error);
       throw error;
     }
+  }
+
+  private toProfile(user: UserResponseDto): UserProfileResponseDto {
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      cnh: user.cnh,
+      document: user.document,
+      documentType: user.documentType,
+      phone: user.phone,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+    };
   }
 
   private assertSelf(actorUserId: string, targetUserId: string): void {
