@@ -188,9 +188,9 @@ Perfil local (sem senha), vinculado por `firebaseUid`. Decisões: [`docs/auth-an
 | Método | Rota | Auth | Descrição |
 |---|---|---|---|
 | `POST` | `/v1/auth/bootstrap` | Bearer | Cria/sincroniza perfil a partir do Firebase |
-| `GET` | `/v1/users/me` | Bearer | Perfil local do token (`404` se não bootstrapped) |
+| `GET` | `/v1/users/me` | Bearer | Perfil local do token, sem `firebaseUid` (`404` se não bootstrapped) |
 | `POST` | `/v1/users` | — | Bootstrap local/dev (`email` obrigatório, `name` opcional) |
-| `GET` | `/v1/users/:id` | — | Busca usuário por id |
+| `GET` | `/v1/users/:id` | Bearer ou `X-User-Id` | Perfil do próprio usuário (`403` para outro id) |
 | `PUT` | `/v1/users/:id` | Bearer ou `X-User-Id` | Substitui perfil mutável (omitidos → `null`) |
 | `PATCH` | `/v1/users/:id` | Bearer ou `X-User-Id` | Atualização parcial |
 | `DELETE` | `/v1/users/:id` | Bearer ou `X-User-Id` | Exclusão física (+ cascade de veículos) |

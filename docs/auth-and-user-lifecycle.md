@@ -41,6 +41,8 @@
 - Authorize by the authenticated `firebaseUid` → resolve local `User.id`.
 - Never use email alone as the authorization identifier.
 - `GET /v1/users/me` returns the local profile for the token's `firebaseUid` (`404` if not bootstrapped).
+- `GET /v1/users/:id` requires auth (Bearer or local `X-User-Id`) and returns only the caller's own profile (`403` for another id).
+- Profile reads (`/users/me`, `/users/:id`) return `UserProfileResponseDto`: no `firebaseUid`, no hashes or tokens. `document` and `cnh` are returned in full, only to the owner (ATP-49).
 - `PUT` / `PATCH` / `DELETE` `/v1/users/:id` require ownership: path `:id` must equal the resolved local actor (`403` otherwise).
 - Resource modules (vehicles, maintenances) use `UserContextGuard`:
   1. Prefer `Authorization: Bearer <firebase-id-token>`

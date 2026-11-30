@@ -144,8 +144,8 @@ Legenda ambiente: **P** = produção app · **L** = local/dev adapter · **O** =
 | Op | Auth | Sucesso | Erros | Ambiente |
 | --- | --- | --- | --- | --- |
 | `POST /v1/users` | **Nenhuma** | 201 `UserResponseDto` | 409 e-mail | **L** — bootstrap local; app Expo deve usar `/auth/bootstrap` |
-| `GET /v1/users/me` | Bearer (`AuthGuard`) | 200 user | 401; 404 sem bootstrap | **P** |
-| `GET /v1/users/:id` | **Nenhuma** | 200 user | 404 | **Lacuna** se edge público — endurecer antes de expor |
+| `GET /v1/users/me` | Bearer (`AuthGuard`) | 200 `UserProfileResponseDto` (sem `firebaseUid`; `document`/`cnh` completos) | 401; 404 sem bootstrap | **P** |
+| `GET /v1/users/:id` | Bearer ou `X-User-Id` (`UserContextGuard`) + self | 200 `UserProfileResponseDto` (sem `firebaseUid`) | 401; 403 outro id; 404 ator inexistente | **P** (ATP-49) |
 | `PUT /v1/users/:id` | `UserContextGuard` + self | 200 user | 401; 403; 404; 409 | **P** (ou X-User-Id em L) |
 | `PATCH /v1/users/:id` | idem | 200 user | idem | **P** |
 | `DELETE /v1/users/:id` | idem | **204** | 401; 403; 404 | CASCADE vehicles/maintenances; **não** apaga Firebase Auth |
@@ -270,7 +270,8 @@ Inspeção **documental** (não E2E ponta a ponta nesta task):
 
 | Item | Impacto | Prioridade | Responsável | Próximo passo |
 | --- | --- | --- | --- | --- |
-| `GET /v1/users/:id` sem auth | Leitura de perfil por id | **Alta** (segurança) | API | Exigir Bearer + self (ou remover do edge público) |
+| ~~`GET /v1/users/:id` sem auth~~ | Leitura de perfil por id | ~~Alta~~ | API | **Resolvido (ATP-49):** exige Bearer/`X-User-Id` + self; resposta sem `firebaseUid` |
+| `firebaseUid` ainda nas respostas de POST/PUT/PATCH `/v1/users` e bootstrap | Campo interno do IdP exposto | Baixa | API | Aplicar `UserProfileResponseDto` nessas respostas (ATP-49 cobriu só `/me` e `/:id`) |
 | `POST /v1/users` sem auth | Criação anônima de user | **Alta** se demo pública | API | Restringir a non-prod / remover |
 | Mobile sem CRUD vehicles/maintenance | Contrato API sem consumidor | Média (produto) | Mobile | Features incrementais (ATP-13) |
 | Sem paginação | Listas crescem sem limite | Baixa (MVP) | API | Decidir limit default quando necessário |

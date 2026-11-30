@@ -60,9 +60,38 @@ describe('UsersController (e2e)', () => {
     );
   });
 
-  it('GET /v1/users/:id returns 404 for missing user', async () => {
+  it('GET /v1/users/:id requires auth and returns only the owner profile', async () => {
+    const owner = await request(app.getHttpServer())
+      .post('/v1/users')
+      .send(buildCreateUserPayload({ name: 'Owner' }))
+      .expect(201);
+    const userId = owner.body.id as string;
+
+    const other = await request(app.getHttpServer())
+      .post('/v1/users')
+      .send(buildCreateUserPayload({ name: 'Other' }))
+      .expect(201);
+
+    await request(app.getHttpServer()).get(`/v1/users/${userId}`).expect(401);
+
+    await request(app.getHttpServer())
+      .get(`/v1/users/${userId}`)
+      .set('X-User-Id', other.body.id)
+      .expect(403);
+
+    const own = await request(app.getHttpServer())
+      .get(`/v1/users/${userId}`)
+      .set('X-User-Id', userId)
+      .expect(200);
+
+    expect(own.body).toMatchObject({ id: userId, name: 'Owner' });
+    expect(own.body).not.toHaveProperty('firebaseUid');
+  });
+
+  it('GET /v1/users/:id returns 404 when the acting user does not exist', async () => {
     const response = await request(app.getHttpServer())
       .get('/v1/users/missing-user-id')
+      .set('X-User-Id', 'missing-user-id')
       .expect(404);
 
     expect(response.body).toMatchObject({
@@ -111,6 +140,9 @@ describe('UsersController (e2e)', () => {
       .set('X-User-Id', userId)
       .expect(204);
 
-    await request(app.getHttpServer()).get(`/v1/users/${userId}`).expect(404);
+    await request(app.getHttpServer())
+      .get(`/v1/users/${userId}`)
+      .set('X-User-Id', userId)
+      .expect(404);
   });
 });

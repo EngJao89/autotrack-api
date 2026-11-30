@@ -96,7 +96,7 @@ Swagger: rotas documentam header opcional `X-User-Id` (adapter local). Em produ�
 | `EXPO_PUBLIC_API_MOCK` | Mobile | **Não** como sucesso silencioso; default atual `true` em dev — risco se esquecer de desligar |
 | `X-User-Id` | API `UserContextGuard` | **Não** — off quando `NODE_ENV=production` |
 | `POST /v1/users` (create sem Bearer) | API `UsersController.create` | **Não** — bootstrap local/dev; app Expo deve usar `/auth/bootstrap` |
-| `GET /v1/users/:id` sem guard | API | **Lacuna** — leitura por id sem auth; restringir antes de exposição pública ampla |
+| `GET /v1/users/:id` | API | **Resolvido (ATP-49)** — exige auth e só retorna o próprio perfil (403 para outro id) |
 | Firebase Admin / `DATABASE_URL` | Só API / CI | Nunca no bundle Mobile |
 
 ---
@@ -155,7 +155,7 @@ Legenda: **D** = documentado · **IV** = implementado verificado · **P** = pend
 | Manutenções | `/v1/vehicles/:vehicleId/maintenances`, `/v1/maintenances/:id` | — | ownership via vehicle | — | OpenAPI | Bearer | — | 401/404 | API | **API IV** / **Mobile P** |
 | Logout | — | signOut + clear store | — | signOut | — | — | limpeza | stale response | `AuthProvider` | **IV** |
 | Create user local | `POST /v1/users` | não usar em prod | sem guard | — | OpenAPI (dev) | nenhuma | — | 409 e-mail | controller | **A** / lacuna se público |
-| Get user by id | `GET /v1/users/:id` | — | **sem guard** | — | OpenAPI | nenhuma | — | 404 | controller | **Lacuna (P)** |
+| Get user by id | `GET /v1/users/:id` | — | `UserContextGuard` + self | — | OpenAPI | Bearer ou X-User-Id | — | 401; 403; 404 | controller | **IV** (ATP-49) |
 
 ---
 
@@ -164,7 +164,7 @@ Legenda: **D** = documentado · **IV** = implementado verificado · **P** = pend
 ### Lacunas explícitas (inspecionadas)
 
 1. Mobile **não** consome ainda Vehicles/Maintenance/perfil mutável — só auth + bootstrap.
-2. `GET /v1/users/:id` e `POST /v1/users` sem autenticação — ok como adapters de bootstrap local **se** não forem expostos publicamente sem proteção adicional.
+2. `POST /v1/users` sem autenticação — ok como adapter de bootstrap local **se** não for exposto publicamente sem proteção adicional. (`GET /v1/users/:id` já exige auth e self desde ATP-49.)
 3. `EXPO_PUBLIC_API_MOCK` default `true` — fácil mascarar falha de API em demos.
 4. Cliente OpenAPI tipado **não** existe (só plano ATP-12).
 5. Integração “produção” Expo ↔ API (URL estável, mock off, rotas sensíveis hardenizadas) **pendente**.
@@ -173,7 +173,7 @@ Legenda: **D** = documentado · **IV** = implementado verificado · **P** = pend
 ### Etapas futuras (sem criar cards automaticamente)
 
 1. Desligar mock por default em builds de integração; exigir `EXPO_PUBLIC_API_URL`.
-2. Hardening: proteger ou remover do edge público `POST /v1/users` e `GET /v1/users/:id` (ou exigir auth/admin).
+2. Hardening: proteger ou remover do edge público `POST /v1/users` (ou exigir auth/admin).
 3. Feature Mobile: listagem/CRUD veículos com Bearer + ownership real (E2E).
 4. Feature Mobile: manutenções + tratamento `costCents` / datas.
 5. Codegen OpenAPI (ATP-12 follow-up) na feature piloto bootstrap/`users/me`.

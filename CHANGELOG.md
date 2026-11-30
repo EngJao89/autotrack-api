@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- `GET /v1/users/me` and `GET /v1/users/:id` return `UserProfileResponseDto` without the internal `firebaseUid`; `GET /v1/users/:id` now requires auth (Bearer or local `X-User-Id`) and only returns the caller's own profile (`403` otherwise) (ATP-49)
+
 ### Fixed
 - Heal Render schema drift on start when `public.User` is missing despite migrate history (`scripts/render-start.mjs`); document Shell `migrate reset` recovery ([ATP-43], follows [ATP-42])
 - Ensure Render deploy applies Prisma migrations (`migrate deploy` on build + start) and document recovery when `public.User` is missing ([ATP-42])

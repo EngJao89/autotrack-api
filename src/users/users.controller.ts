@@ -33,6 +33,7 @@ import { UserContextGuard } from '../common/user-context/user-context.guard';
 import { CreateUserDto } from './dto/create-user.dto';
 import { PutUserDto } from './dto/put-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { UserProfileResponseDto } from './dto/user-profile-response.dto';
 import { UserResponseDto } from './dto/user-response.dto';
 import { UsersService } from './users.service';
 
@@ -65,22 +66,40 @@ export class UsersController {
     description:
       'Resolve o perfil pelo firebaseUid do token. Retorna 404 se ainda não houve bootstrap.',
   })
-  @ApiOkResponse({ type: UserResponseDto })
+  @ApiOkResponse({ type: UserProfileResponseDto })
   @ApiUnauthorizedResponse({ type: HttpErrorResponseDto })
   @ApiNotFoundResponse({ type: HttpErrorResponseDto })
-  me(@CurrentUser() user: AuthenticatedUser): Promise<UserResponseDto> {
+  me(@CurrentUser() user: AuthenticatedUser): Promise<UserProfileResponseDto> {
     return this.usersService.getMe(user.firebaseUid);
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Busca um usuário pelo id' })
-  @ApiOkResponse({ type: UserResponseDto })
+  @UseGuards(UserContextGuard)
+  @ApiBearerAuth('bearer')
+  @ApiHeader({
+    name: 'X-User-Id',
+    required: false,
+    description:
+      'Adapter local de desenvolvimento (desabilitado em production). Preferir Bearer Firebase.',
+  })
+  @ApiOperation({
+    summary: 'Retorna o perfil do usuário pelo id (somente o próprio usuário)',
+    description:
+      'Exige autenticação. Retorna apenas o perfil do próprio ator; outro id → 403. ' +
+      'Sem firebaseUid na resposta.',
+  })
+  @ApiOkResponse({ type: UserProfileResponseDto })
+  @ApiUnauthorizedResponse({ type: HttpErrorResponseDto })
+  @ApiForbiddenResponse({ type: HttpErrorResponseDto })
   @ApiNotFoundResponse({
     description: 'Usuário não encontrado',
     type: HttpErrorResponseDto,
   })
-  findById(@Param('id') id: string): Promise<UserResponseDto> {
-    return this.usersService.findById(id);
+  findById(
+    @CurrentUserId() actorUserId: string,
+    @Param('id') id: string,
+  ): Promise<UserProfileResponseDto> {
+    return this.usersService.getProfile(actorUserId, id);
   }
 
   @Put(':id')

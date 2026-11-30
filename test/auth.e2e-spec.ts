@@ -175,9 +175,9 @@ describe('AuthController (e2e)', () => {
 
     expect(me.body).toMatchObject({
       id: bootstrap.body.user.id,
-      firebaseUid: 'firebase-uid',
       email: 'user@example.com',
     });
+    expect(me.body).not.toHaveProperty('firebaseUid');
 
     tokenVerifier.verifyIdToken.mockResolvedValue(
       createAuthenticatedUser({

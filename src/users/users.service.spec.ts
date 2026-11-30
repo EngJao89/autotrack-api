@@ -156,10 +156,29 @@ describe('UsersService', () => {
       firebaseUid: 'firebase-uid',
     });
 
-    await expect(service.getMe('firebase-uid')).resolves.toMatchObject({
-      id: 'user_1',
+    const me = await service.getMe('firebase-uid');
+
+    expect(me).toMatchObject({ id: 'user_1' });
+    expect(me).not.toHaveProperty('firebaseUid');
+  });
+
+  it('gets own profile by id without firebaseUid', async () => {
+    prisma.user.findUnique.mockResolvedValue({
+      ...user,
       firebaseUid: 'firebase-uid',
     });
+
+    const profile = await service.getProfile('user_1', 'user_1');
+
+    expect(profile).toMatchObject({ id: 'user_1', email: user.email });
+    expect(profile).not.toHaveProperty('firebaseUid');
+  });
+
+  it('forbids reading another user profile by id', async () => {
+    await expect(service.getProfile('user_1', 'user_2')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
   });
 
   it('throws conflict when email is duplicated', async () => {
