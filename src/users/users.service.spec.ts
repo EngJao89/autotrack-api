@@ -3,10 +3,17 @@ import {
   ConflictException,
   ForbiddenException,
   NotFoundException,
+  PayloadTooLargeException,
+  UnsupportedMediaTypeException,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  USER_PHOTO_MAX_BYTES,
+  USER_PHOTO_STORAGE,
+} from './photo/user-photo.constants';
+import type { UserPhotoStorage } from './photo/user-photo-storage';
 import { UsersService } from './users.service';
 
 describe('UsersService', () => {
@@ -19,6 +26,9 @@ describe('UsersService', () => {
       delete: jest.Mock;
     };
   };
+  let storageUpload: jest.Mock;
+  let storageDelete: jest.Mock;
+  let storageGetReadUrl: jest.Mock;
 
   const user = {
     id: 'user_1',
@@ -42,11 +52,22 @@ describe('UsersService', () => {
         delete: jest.fn(),
       },
     };
+    storageUpload = jest.fn().mockResolvedValue(undefined);
+    storageDelete = jest.fn().mockResolvedValue(undefined);
+    storageGetReadUrl = jest
+      .fn()
+      .mockResolvedValue('https://storage.example/signed');
+    const photoStorage: UserPhotoStorage = {
+      upload: storageUpload,
+      delete: storageDelete,
+      getReadUrl: storageGetReadUrl,
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UsersService,
         { provide: PrismaService, useValue: prisma },
+        { provide: USER_PHOTO_STORAGE, useValue: photoStorage },
       ],
     }).compile();
 
@@ -300,6 +321,153 @@ describe('UsersService', () => {
     );
     expect(prisma.user.findUnique).toHaveBeenCalledWith({
       where: { email: 'user@example.com' },
+    });
+  });
+  describe('profile photo', () => {
+    const PNG = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      Buffer.alloc(16),
+    ]);
+    const photoFile = (buffer: Buffer = PNG) => ({
+      buffer,
+      size: buffer.length,
+      mimetype: 'image/png',
+      originalname: 'avatar.png',
+    });
+
+    it('uploads a new photo, points the profile at it and removes the previous object', async () => {
+      prisma.user.findUnique.mockResolvedValue({ ...user, photoPath: 'users/user_1/profile-photo/old.jpg' });
+      prisma.user.update.mockImplementation(async ({ data }) => ({
+        ...user,
+        ...data,
+      }));
+
+      const result = await service.replacePhoto('user_1', 'user_1', photoFile());
+
+      const uploadedPath = storageUpload.mock.calls[0][0];
+      expect(uploadedPath).toMatch(/^users\/user_1\/profile-photo\/[0-9a-f-]+\.png$/);
+      expect(storageUpload).toHaveBeenCalledWith(uploadedPath, PNG, 'image/png');
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'user_1' },
+        data: { photoPath: uploadedPath },
+      });
+      expect(storageDelete).toHaveBeenCalledWith('users/user_1/profile-photo/old.jpg');
+      expect(result.photoUrl).toBe('https://storage.example/signed');
+      expect(result).not.toHaveProperty('photoPath');
+    });
+
+    it('detects the type from bytes, ignoring the declared mimetype', async () => {
+      prisma.user.findUnique.mockResolvedValue(user);
+      prisma.user.update.mockImplementation(async ({ data }) => ({ ...user, ...data }));
+      const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(16)]);
+
+      await service.replacePhoto('user_1', 'user_1', {
+        ...photoFile(jpeg),
+        mimetype: 'image/png',
+      });
+
+      expect(storageUpload.mock.calls[0][0]).toMatch(/\.jpg$/);
+      expect(storageUpload.mock.calls[0][2]).toBe('image/jpeg');
+    });
+
+    it('rejects unsupported content without uploading', async () => {
+      prisma.user.findUnique.mockResolvedValue(user);
+
+      await expect(
+        service.replacePhoto('user_1', 'user_1', photoFile(Buffer.from('GIF89a....'))),
+      ).rejects.toBeInstanceOf(UnsupportedMediaTypeException);
+      expect(storageUpload).not.toHaveBeenCalled();
+    });
+
+    it('rejects a missing file', async () => {
+      prisma.user.findUnique.mockResolvedValue(user);
+
+      await expect(
+        service.replacePhoto('user_1', 'user_1', undefined),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('rejects files above the size limit', async () => {
+      prisma.user.findUnique.mockResolvedValue(user);
+
+      await expect(
+        service.replacePhoto('user_1', 'user_1', {
+          ...photoFile(),
+          size: USER_PHOTO_MAX_BYTES + 1,
+        }),
+      ).rejects.toBeInstanceOf(PayloadTooLargeException);
+      expect(storageUpload).not.toHaveBeenCalled();
+    });
+
+    it('forbids replacing another user photo', async () => {
+      await expect(
+        service.replacePhoto('user_1', 'user_2', photoFile()),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(storageUpload).not.toHaveBeenCalled();
+    });
+
+    it('deletes the uploaded object when the profile update fails', async () => {
+      prisma.user.findUnique.mockResolvedValue(user);
+      prisma.user.update.mockRejectedValue(new Error('db down'));
+
+      await expect(
+        service.replacePhoto('user_1', 'user_1', photoFile()),
+      ).rejects.toThrow('db down');
+
+      const uploadedPath = storageUpload.mock.calls[0][0];
+      expect(storageDelete).toHaveBeenCalledWith(uploadedPath);
+    });
+
+    it('keeps the profile usable when signing the photo URL fails', async () => {
+      prisma.user.findUnique.mockResolvedValue({ ...user, photoPath: 'users/user_1/profile-photo/a.png' });
+      storageGetReadUrl.mockRejectedValue(new Error('signing failed'));
+
+      const me = await service.getProfile('user_1', 'user_1');
+
+      expect(me.photoUrl).toBeNull();
+      expect(me).toMatchObject({ id: 'user_1' });
+    });
+
+    it('removes the photo idempotently', async () => {
+      prisma.user.findUnique.mockResolvedValue({ ...user, photoPath: 'users/user_1/profile-photo/a.png' });
+      prisma.user.update.mockResolvedValue(user);
+
+      await service.removePhoto('user_1', 'user_1');
+
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'user_1' },
+        data: { photoPath: null },
+      });
+      expect(storageDelete).toHaveBeenCalledWith('users/user_1/profile-photo/a.png');
+    });
+
+    it('is a no-op when there is no photo to remove', async () => {
+      prisma.user.findUnique.mockResolvedValue(user);
+
+      await service.removePhoto('user_1', 'user_1');
+
+      expect(prisma.user.update).not.toHaveBeenCalled();
+      expect(storageDelete).not.toHaveBeenCalled();
+    });
+
+    it('deletes the stored photo when the account is removed', async () => {
+      prisma.user.findUnique.mockResolvedValue({ ...user, photoPath: 'users/user_1/profile-photo/a.png' });
+      prisma.user.delete.mockResolvedValue(user);
+
+      await service.removeProfile('user_1', 'user_1');
+
+      expect(prisma.user.delete).toHaveBeenCalledWith({ where: { id: 'user_1' } });
+      expect(storageDelete).toHaveBeenCalledWith('users/user_1/profile-photo/a.png');
+    });
+
+    it('never exposes photoPath in user responses', async () => {
+      prisma.user.findUnique.mockResolvedValue({ ...user, photoPath: 'users/user_1/profile-photo/a.png' });
+      prisma.user.update.mockResolvedValue({ ...user, photoPath: 'users/user_1/profile-photo/a.png' });
+
+      const result = await service.updateProfile('user_1', 'user_1', { phone: '+5511999999999' });
+
+      expect(result).not.toHaveProperty('photoPath');
+      expect(result).not.toHaveProperty('photoUrl');
     });
   });
 });

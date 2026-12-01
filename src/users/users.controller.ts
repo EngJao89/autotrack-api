@@ -9,14 +9,23 @@ import {
   Patch,
   Post,
   Put,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiBody,
   ApiConflictResponse,
+  ApiConsumes,
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiHeader,
+  ApiPayloadTooLargeResponse,
+  ApiServiceUnavailableResponse,
+  ApiUnsupportedMediaTypeResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -35,6 +44,10 @@ import { PutUserDto } from './dto/put-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UserProfileResponseDto } from './dto/user-profile-response.dto';
 import { UserResponseDto } from './dto/user-response.dto';
+import {
+  USER_PHOTO_MAX_BYTES,
+  type UploadedPhotoFile,
+} from './photo/user-photo.constants';
 import { UsersService } from './users.service';
 
 @ApiTags('Users')
@@ -181,5 +194,92 @@ export class UsersController {
     @Param('id') id: string,
   ): Promise<void> {
     await this.usersService.removeProfile(actorUserId, id);
+  }
+
+  @Put(':id/photo')
+  @UseGuards(UserContextGuard)
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: USER_PHOTO_MAX_BYTES, files: 1 },
+    }),
+  )
+  @ApiBearerAuth('bearer')
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+          description: 'JPEG, PNG ou WEBP até 5 MB',
+        },
+      },
+    },
+  })
+  @ApiHeader({
+    name: 'X-User-Id',
+    required: false,
+    description:
+      'Adapter local de desenvolvimento (desabilitado em production). Preferir Bearer Firebase.',
+  })
+  @ApiOperation({
+    summary: 'Envia ou substitui a foto de perfil (somente o próprio usuário)',
+    description:
+      'Multipart com campo `file`. O tipo real é validado pelos bytes do arquivo (JPEG/PNG/WEBP). ' +
+      'Retorna o perfil com `photoUrl` assinada e temporária.',
+  })
+  @ApiOkResponse({ type: UserProfileResponseDto })
+  @ApiBadRequestResponse({
+    description: 'Campo `file` ausente',
+    type: HttpErrorResponseDto,
+  })
+  @ApiUnauthorizedResponse({ type: HttpErrorResponseDto })
+  @ApiForbiddenResponse({ type: HttpErrorResponseDto })
+  @ApiNotFoundResponse({ type: HttpErrorResponseDto })
+  @ApiPayloadTooLargeResponse({
+    description: 'Arquivo acima de 5 MB',
+    type: HttpErrorResponseDto,
+  })
+  @ApiUnsupportedMediaTypeResponse({
+    description: 'Formato de imagem não suportado',
+    type: HttpErrorResponseDto,
+  })
+  @ApiServiceUnavailableResponse({
+    description: 'Armazenamento de fotos não configurado',
+    type: HttpErrorResponseDto,
+  })
+  replacePhoto(
+    @CurrentUserId() actorUserId: string,
+    @Param('id') id: string,
+    @UploadedFile() file: UploadedPhotoFile | undefined,
+  ): Promise<UserProfileResponseDto> {
+    return this.usersService.replacePhoto(actorUserId, id, file);
+  }
+
+  @Delete(':id/photo')
+  @UseGuards(UserContextGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiBearerAuth('bearer')
+  @ApiHeader({
+    name: 'X-User-Id',
+    required: false,
+    description:
+      'Adapter local de desenvolvimento (desabilitado em production). Preferir Bearer Firebase.',
+  })
+  @ApiOperation({
+    summary: 'Remove a foto de perfil (somente o próprio usuário)',
+    description: 'Idempotente: sem foto também retorna 204.',
+  })
+  @ApiNoContentResponse()
+  @ApiUnauthorizedResponse({ type: HttpErrorResponseDto })
+  @ApiForbiddenResponse({ type: HttpErrorResponseDto })
+  @ApiNotFoundResponse({ type: HttpErrorResponseDto })
+  async removePhoto(
+    @CurrentUserId() actorUserId: string,
+    @Param('id') id: string,
+  ): Promise<void> {
+    await this.usersService.removePhoto(actorUserId, id);
   }
 }

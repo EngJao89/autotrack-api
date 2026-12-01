@@ -20,6 +20,8 @@ model User {
   document     String?   @unique
   documentType String?
   phone        String?
+  /// Storage object path of the profile photo (ATP-52). Never exposed as-is; clients receive a signed `photoUrl`.
+  photoPath    String?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   vehicles     Vehicle[]

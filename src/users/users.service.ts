@@ -1,11 +1,16 @@
+import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
+  Logger,
   NotFoundException,
+  PayloadTooLargeException,
+  UnsupportedMediaTypeException,
 } from '@nestjs/common';
-import { Prisma } from '../generated/prisma/client';
+import { Prisma, type User } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { PutUserDto } from './dto/put-user.dto';
@@ -13,6 +18,14 @@ import { UpdateUserDto } from './dto/update-user.dto';
 import { UserProfileResponseDto } from './dto/user-profile-response.dto';
 import { UserResponseDto } from './dto/user-response.dto';
 import { resolveDocumentType } from './utils/brazilian-documents';
+import { detectProfilePhotoType } from './photo/image-type';
+import {
+  USER_PHOTO_MAX_BYTES,
+  USER_PHOTO_STORAGE,
+  USER_PHOTO_URL_TTL_SECONDS,
+  type UploadedPhotoFile,
+} from './photo/user-photo.constants';
+import type { UserPhotoStorage } from './photo/user-photo-storage';
 
 export interface FirebaseIdentityInput {
   firebaseUid: string;
@@ -28,23 +41,30 @@ export interface BootstrapResult {
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(UsersService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(USER_PHOTO_STORAGE)
+    private readonly photoStorage: UserPhotoStorage,
+  ) {}
 
   async create(dto: CreateUserDto): Promise<UserResponseDto> {
     try {
-      return await this.prisma.user.create({
+      const user = await this.prisma.user.create({
         data: {
           email: dto.email.trim().toLowerCase(),
           name: dto.name,
         },
       });
+      return this.toUserResponse(user);
     } catch (error) {
       this.rethrowUniqueConflict(error);
       throw error;
     }
   }
 
-  async findById(id: string): Promise<UserResponseDto> {
+  async findById(id: string): Promise<User> {
     const user = await this.prisma.user.findUnique({ where: { id } });
     if (!user) {
       throw new NotFoundException('User not found');
@@ -52,19 +72,19 @@ export class UsersService {
     return user;
   }
 
-  async findByEmail(email: string): Promise<UserResponseDto | null> {
+  async findByEmail(email: string): Promise<User | null> {
     return this.prisma.user.findUnique({
       where: { email: email.trim().toLowerCase() },
     });
   }
 
-  async findByFirebaseUid(firebaseUid: string): Promise<UserResponseDto | null> {
+  async findByFirebaseUid(firebaseUid: string): Promise<User | null> {
     return this.prisma.user.findUnique({
       where: { firebaseUid },
     });
   }
 
-  async findByFirebaseUidOrThrow(firebaseUid: string): Promise<UserResponseDto> {
+  async findByFirebaseUidOrThrow(firebaseUid: string): Promise<User> {
     const user = await this.findByFirebaseUid(firebaseUid);
     if (!user) {
       throw new NotFoundException(
@@ -102,7 +122,7 @@ export class UsersService {
     const byUid = await this.findByFirebaseUid(firebaseUid);
     if (byUid) {
       const user = await this.syncFromFirebase(byUid, email, identity.name);
-      return { created: false, user };
+      return { created: false, user: this.toUserResponse(user) };
     }
 
     const byEmail = await this.findByEmail(email);
@@ -124,7 +144,7 @@ export class UsersService {
                 : {}),
             },
           });
-          return { created: false, user: linked };
+          return { created: false, user: this.toUserResponse(linked) };
         } catch (error) {
           this.rethrowUniqueConflict(error);
           throw error;
@@ -140,7 +160,7 @@ export class UsersService {
           name: identity.name ?? null,
         },
       });
-      return { created: true, user: created };
+      return { created: true, user: this.toUserResponse(created) };
     } catch (error) {
       this.rethrowUniqueConflict(error);
       throw error;
@@ -170,7 +190,7 @@ export class UsersService {
     await this.findById(id);
 
     try {
-      return await this.prisma.user.update({
+      const user = await this.prisma.user.update({
         where: { id },
         data: {
           name: dto.name ?? null,
@@ -180,6 +200,7 @@ export class UsersService {
           phone: dto.phone ?? null,
         },
       });
+      return this.toUserResponse(user);
     } catch (error) {
       this.rethrowUniqueConflict(error);
       throw error;
@@ -208,10 +229,11 @@ export class UsersService {
     if (dto.phone !== undefined) data.phone = dto.phone;
 
     try {
-      return await this.prisma.user.update({
+      const user = await this.prisma.user.update({
         where: { id },
         data,
       });
+      return this.toUserResponse(user);
     } catch (error) {
       this.rethrowUniqueConflict(error);
       throw error;
@@ -220,15 +242,84 @@ export class UsersService {
 
   async removeProfile(actorUserId: string, id: string): Promise<void> {
     this.assertSelf(actorUserId, id);
-    await this.findById(id);
+    const user = await this.findById(id);
     await this.prisma.user.delete({ where: { id } });
+    // Cascade removes DB rows only; the stored photo must be deleted explicitly.
+    if (user.photoPath) {
+      await this.deletePhotoObject(user.photoPath);
+    }
+  }
+
+  /**
+   * Replaces the caller's profile photo (ATP-52). Validates the real image type
+   * from magic bytes, stores the new object, points the profile at it and only
+   * then removes the previous object.
+   */
+  async replacePhoto(
+    actorUserId: string,
+    id: string,
+    file: UploadedPhotoFile | undefined,
+  ): Promise<UserProfileResponseDto> {
+    this.assertSelf(actorUserId, id);
+    const user = await this.findById(id);
+
+    if (!file?.buffer?.length) {
+      throw new BadRequestException('Multipart field "file" is required');
+    }
+    if (file.size > USER_PHOTO_MAX_BYTES) {
+      throw new PayloadTooLargeException(
+        `Profile photo must be at most ${USER_PHOTO_MAX_BYTES} bytes`,
+      );
+    }
+
+    const type = detectProfilePhotoType(file.buffer);
+    if (!type) {
+      throw new UnsupportedMediaTypeException(
+        'Unsupported image type. Use JPEG, PNG or WEBP',
+      );
+    }
+
+    const nextPath = `users/${user.id}/profile-photo/${randomUUID()}.${type.extension}`;
+    await this.photoStorage.upload(nextPath, file.buffer, type.mimeType);
+
+    let updated: User;
+    try {
+      updated = await this.prisma.user.update({
+        where: { id },
+        data: { photoPath: nextPath },
+      });
+    } catch (error) {
+      await this.deletePhotoObject(nextPath);
+      throw error;
+    }
+
+    if (user.photoPath && user.photoPath !== nextPath) {
+      await this.deletePhotoObject(user.photoPath);
+    }
+
+    return this.toProfile(updated);
+  }
+
+  /** Removes the caller's profile photo. Idempotent: no photo → no-op. */
+  async removePhoto(actorUserId: string, id: string): Promise<void> {
+    this.assertSelf(actorUserId, id);
+    const user = await this.findById(id);
+    if (!user.photoPath) {
+      return;
+    }
+
+    await this.prisma.user.update({
+      where: { id },
+      data: { photoPath: null },
+    });
+    await this.deletePhotoObject(user.photoPath);
   }
 
   private async syncFromFirebase(
-    user: UserResponseDto,
+    user: User,
     email: string,
     name?: string,
-  ): Promise<UserResponseDto> {
+  ): Promise<User> {
     const data: Prisma.UserUpdateInput = {};
 
     if (user.email !== email) {
@@ -260,9 +351,11 @@ export class UsersService {
     }
   }
 
-  private toProfile(user: UserResponseDto): UserProfileResponseDto {
+  /** Explicit allowlist: never exposes `photoPath` (internal storage key). */
+  private toUserResponse(user: User): UserResponseDto {
     return {
       id: user.id,
+      firebaseUid: user.firebaseUid,
       email: user.email,
       name: user.name,
       cnh: user.cnh,
@@ -272,6 +365,57 @@ export class UsersService {
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
     };
+  }
+
+  private async toProfile(user: User): Promise<UserProfileResponseDto> {
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      cnh: user.cnh,
+      document: user.document,
+      documentType: user.documentType,
+      phone: user.phone,
+      photoUrl: await this.resolvePhotoUrl(user.photoPath),
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+    };
+  }
+
+  /**
+   * Signed URL for the photo. A storage outage must not break the profile read,
+   * so failures are logged and reported as `null`.
+   */
+  private async resolvePhotoUrl(photoPath: string | null): Promise<string | null> {
+    if (!photoPath) {
+      return null;
+    }
+
+    try {
+      return await this.photoStorage.getReadUrl(
+        photoPath,
+        USER_PHOTO_URL_TTL_SECONDS,
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Could not sign profile photo URL: ${(error as Error).message}`,
+      );
+      return null;
+    }
+  }
+
+  /**
+   * Deletes a storage object after the DB already stopped referencing it.
+   * Failures are logged, not thrown: the user-facing operation has succeeded.
+   */
+  private async deletePhotoObject(photoPath: string): Promise<void> {
+    try {
+      await this.photoStorage.delete(photoPath);
+    } catch (error) {
+      this.logger.error(
+        `Orphaned profile photo object "${photoPath}": ${(error as Error).message}`,
+      );
+    }
   }
 
   private assertSelf(actorUserId: string, targetUserId: string): void {

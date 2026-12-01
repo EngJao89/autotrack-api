@@ -34,6 +34,14 @@ export class UserProfileResponseDto {
   @ApiPropertyOptional({ example: '+5511999999999', nullable: true })
   phone!: string | null;
 
+  @ApiPropertyOptional({
+    example: 'https://storage.googleapis.com/…?X-Goog-Expires=3600',
+    nullable: true,
+    description:
+      'URL assinada e temporária da foto de perfil (~1h). Null se não houver foto. Solicite novamente o perfil quando expirar.',
+  })
+  photoUrl!: string | null;
+
   @ApiProperty({ example: '2026-10-05T20:00:00.000Z' })
   createdAt!: Date;
 
