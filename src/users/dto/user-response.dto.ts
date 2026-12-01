@@ -30,6 +30,9 @@ export class UserResponseDto {
   @ApiPropertyOptional({ example: '+5511999999999', nullable: true })
   phone!: string | null;
 
+  @ApiProperty({ example: false })
+  isMechanic!: boolean;
+
   @ApiProperty({ example: '2026-10-05T20:00:00.000Z' })
   createdAt!: Date;
 

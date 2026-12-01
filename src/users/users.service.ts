@@ -227,6 +227,7 @@ export class UsersService {
       );
     }
     if (dto.phone !== undefined) data.phone = dto.phone;
+    if (dto.isMechanic !== undefined) data.isMechanic = dto.isMechanic;
 
     try {
       const user = await this.prisma.user.update({
@@ -362,6 +363,7 @@ export class UsersService {
       document: user.document,
       documentType: user.documentType,
       phone: user.phone,
+      isMechanic: user.isMechanic,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
     };
@@ -376,6 +378,7 @@ export class UsersService {
       document: user.document,
       documentType: user.documentType,
       phone: user.phone,
+      isMechanic: user.isMechanic,
       photoUrl: await this.resolvePhotoUrl(user.photoPath),
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,

@@ -22,6 +22,7 @@ describe('EstimatesService', () => {
   };
   let vehiclesService: {
     findOneForUser: jest.Mock;
+    isOwner: jest.Mock;
   };
 
   const estimateRow = {
@@ -81,6 +82,7 @@ describe('EstimatesService', () => {
     };
     vehiclesService = {
       findOneForUser: jest.fn(),
+      isOwner: jest.fn().mockResolvedValue(true),
     };
 
     const module: TestingModule = await Test.createTestingModule({

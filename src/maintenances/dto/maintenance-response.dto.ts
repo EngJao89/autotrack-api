@@ -11,6 +11,21 @@ export class MaintenanceResponseDto {
   @ApiProperty({ example: 'clxvehicle123' })
   vehicleId!: string;
 
+  @ApiPropertyOptional({
+    example: 'clxuser123',
+    nullable: true,
+    description: 'Quem criou o registro (proprietário ou mecânico) — ATP-57',
+  })
+  createdById!: string | null;
+
+  @ApiPropertyOptional({
+    example: 'clxuser123',
+    nullable: true,
+    description: 'Quem alterou o registro por último — ATP-57',
+  })
+  updatedById!: string | null;
+
+
   @ApiProperty({ example: 'Troca de óleo', enum: MAINTENANCE_TYPES })
   type!: string;
 

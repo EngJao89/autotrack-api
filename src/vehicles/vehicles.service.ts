@@ -1,4 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  sharedWithMechanicWhere,
+  vehicleAccessWhere,
+} from '../common/access/vehicle-access';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateVehicleDto } from './dto/create-vehicle.dto';
 import { UpdateVehicleDto } from './dto/update-vehicle.dto';
@@ -24,6 +28,7 @@ export class VehiclesService {
     });
   }
 
+  /** Owner's own vehicles only (the owner's garage). */
   findAllForUser(userId: string): Promise<VehicleResponseDto[]> {
     return this.prisma.vehicle.findMany({
       where: { userId },
@@ -31,13 +36,38 @@ export class VehiclesService {
     });
   }
 
+  /** Vehicles a mechanic can work on through ACTIVE links (ATP-57). */
+  findSharedForUser(userId: string): Promise<VehicleResponseDto[]> {
+    return this.prisma.vehicle.findMany({
+      where: sharedWithMechanicWhere(userId),
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  /** Owner or mechanic with an active grant. */
   async findOneForUser(
     userId: string,
     id: string,
   ): Promise<VehicleResponseDto> {
-    return this.findOwnedOrThrow(userId, id);
+    const vehicle = await this.prisma.vehicle.findFirst({
+      where: { id, ...vehicleAccessWhere(userId) },
+    });
+
+    if (!vehicle) {
+      throw new NotFoundException('Vehicle not found');
+    }
+
+    return vehicle;
   }
 
+  async isOwner(userId: string, vehicleId: string): Promise<boolean> {
+    const count = await this.prisma.vehicle.count({
+      where: { id: vehicleId, userId },
+    });
+    return count > 0;
+  }
+
+  /** Owner-only mutations: mechanics never change vehicle data. */
   async updateForUser(
     userId: string,
     id: string,
