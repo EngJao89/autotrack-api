@@ -34,6 +34,12 @@ export class UserProfileResponseDto {
   @ApiPropertyOptional({ example: '+5511999999999', nullable: true })
   phone!: string | null;
 
+  @ApiProperty({
+    example: false,
+    description: 'Perfil de mecânico: pode solicitar vínculos (ATP-57)',
+  })
+  isMechanic!: boolean;
+
   @ApiPropertyOptional({
     example: 'https://storage.googleapis.com/…?X-Goog-Expires=3600',
     nullable: true,

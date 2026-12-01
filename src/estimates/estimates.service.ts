@@ -4,6 +4,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
+import {
+  ownerOnlyForbidden,
+  vehicleAccessWhere,
+} from '../common/access/vehicle-access';
 import { PrismaService } from '../prisma/prisma.service';
 import { VehiclesService } from '../vehicles/vehicles.service';
 import { CreateEstimateDto } from './dto/create-estimate.dto';
@@ -44,6 +48,8 @@ export class EstimatesService {
       const estimate = await tx.repairEstimate.create({
         data: {
           vehicleId,
+          createdById: userId,
+          updatedById: userId,
           title: dto.title,
           description: dto.description,
           currency: REPAIR_ESTIMATE_CURRENCY,
@@ -105,7 +111,7 @@ export class EstimatesService {
     userId: string,
     id: string,
   ): Promise<EstimateResponseDto> {
-    return this.toResponse(await this.findOwnedOrThrow(userId, id));
+    return this.toResponse(await this.findAccessibleOrThrow(userId, id));
   }
 
   async updateForUser(
@@ -113,7 +119,7 @@ export class EstimatesService {
     id: string,
     dto: UpdateEstimateDto,
   ): Promise<EstimateResponseDto> {
-    const current = await this.findOwnedOrThrow(userId, id);
+    const current = await this.findAccessibleOrThrow(userId, id);
     const contentChange =
       dto.title !== undefined ||
       dto.description !== undefined ||
@@ -128,6 +134,10 @@ export class EstimatesService {
     }
 
     if (dto.status !== undefined && dto.status !== current.status) {
+      // Mecânico edita conteúdo; só o proprietário muda o status do orçamento (ATP-57).
+      if (!(await this.vehiclesService.isOwner(userId, current.vehicleId))) {
+        throw ownerOnlyForbidden();
+      }
       this.assertStatusTransition(
         current.status as RepairEstimateStatusValue,
         dto.status as RepairEstimateStatusValue,
@@ -152,6 +162,7 @@ export class EstimatesService {
         return tx.repairEstimate.update({
           where: { id },
           data: {
+            updatedById: userId,
             title: dto.title,
             description: dto.description,
             status: dto.status,
@@ -164,6 +175,7 @@ export class EstimatesService {
       return tx.repairEstimate.update({
         where: { id },
         data: {
+          updatedById: userId,
           title: dto.title,
           description: dto.description,
           status: dto.status,
@@ -176,7 +188,10 @@ export class EstimatesService {
   }
 
   async removeForUser(userId: string, id: string): Promise<void> {
-    await this.findOwnedOrThrow(userId, id);
+    const current = await this.findAccessibleOrThrow(userId, id);
+    if (!(await this.vehiclesService.isOwner(userId, current.vehicleId))) {
+      throw ownerOnlyForbidden();
+    }
     await this.prisma.repairEstimate.delete({ where: { id } });
   }
 
@@ -199,19 +214,20 @@ export class EstimatesService {
   ): Prisma.RepairEstimateWhereInput {
     return {
       ...(scope.vehicleId ? { vehicleId: scope.vehicleId } : {}),
-      ...(scope.userId ? { vehicle: { userId: scope.userId } } : {}),
+      ...(scope.userId ? { vehicle: vehicleAccessWhere(scope.userId) } : {}),
       ...(query.status ? { status: query.status } : {}),
     };
   }
 
-  private async findOwnedOrThrow(
+  /** Owner or mechanic with an active grant on the estimate's vehicle. */
+  private async findAccessibleOrThrow(
     userId: string,
     id: string,
   ): Promise<EstimateWithItems> {
     const estimate = await this.prisma.repairEstimate.findFirst({
       where: {
         id,
-        vehicle: { userId },
+        vehicle: vehicleAccessWhere(userId),
       },
       include: estimateInclude,
     });
@@ -227,6 +243,8 @@ export class EstimatesService {
     return {
       id: row.id,
       vehicleId: row.vehicleId,
+      createdById: row.createdById,
+      updatedById: row.updatedById,
       title: row.title,
       description: row.description,
       currency: row.currency,

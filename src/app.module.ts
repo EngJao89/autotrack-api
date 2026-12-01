@@ -9,6 +9,7 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { HealthModule } from './health/health.module';
 import { EstimatesModule } from './estimates/estimates.module';
 import { MaintenancesModule } from './maintenances/maintenances.module';
+import { MechanicLinksModule } from './mechanic-links/mechanic-links.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { UsersModule } from './users/users.module';
 import { VehiclesModule } from './vehicles/vehicles.module';
@@ -23,6 +24,7 @@ import { VehiclesModule } from './vehicles/vehicles.module';
     VehiclesModule,
     MaintenancesModule,
     EstimatesModule,
+    MechanicLinksModule,
   ],
   controllers: [AppController],
   providers: [

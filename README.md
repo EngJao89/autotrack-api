@@ -198,6 +198,16 @@ Perfil local (sem senha), vinculado por `firebaseUid`. Decisões: [`docs/auth-an
 | `DELETE` | `/v1/users/:id` | Bearer ou `X-User-Id` | Exclusão física (+ cascade de veículos e remoção da foto) |
 | `PUT` | `/v1/users/:id/photo` | Bearer ou `X-User-Id` | Envia/substitui a foto de perfil (`multipart/form-data`, campo `file`, JPEG/PNG/WEBP até 5 MB) |
 | `DELETE` | `/v1/users/:id/photo` | Bearer ou `X-User-Id` | Remove a foto de perfil (idempotente) |
+| `POST` | `/v1/mechanic-invites` | Bearer ou `X-User-Id` | Proprietário gera código de convite (24 h, uso único) |
+| `POST` | `/v1/mechanic-links` | Bearer ou `X-User-Id` | Mecânico (`isMechanic`) solicita vínculo com o código → `PENDING` |
+| `GET` | `/v1/mechanic-links` | Bearer ou `X-User-Id` | Vínculos em que o usuário é proprietário ou mecânico (`?status=`) |
+| `GET` | `/v1/mechanic-links/:id` | Bearer ou `X-User-Id` | Detalhe de um vínculo (somente participantes) |
+| `POST` | `/v1/mechanic-links/:id/accept` | Bearer ou `X-User-Id` | Proprietário aprova e concede `vehicleIds` → `ACTIVE` |
+| `POST` | `/v1/mechanic-links/:id/reject` | Bearer ou `X-User-Id` | Proprietário recusa pendente → `REVOKED` |
+| `POST` | `/v1/mechanic-links/:id/revoke` | Bearer ou `X-User-Id` | Qualquer participante encerra → `REVOKED` (histórico mantido) |
+| `POST` | `/v1/mechanic-links/:id/vehicles` | Bearer ou `X-User-Id` | Proprietário concede mais veículos em vínculo ativo |
+| `DELETE` | `/v1/mechanic-links/:id/vehicles/:vehicleId` | Bearer ou `X-User-Id` | Proprietário retira a concessão de um veículo |
+| `GET` | `/v1/vehicles/shared` | Bearer ou `X-User-Id` | Veículos compartilhados comigo como mecânico |
 
 Campos de perfil: `name`, `cnh`, `document`, `documentType` (`CPF`/`CNPJ`), `phone`.
 

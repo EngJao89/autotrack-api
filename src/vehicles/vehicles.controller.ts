@@ -61,6 +61,16 @@ export class VehiclesController {
     return this.vehiclesService.findAllForUser(userId);
   }
 
+  @Get('shared')
+  @ApiOperation({
+    summary: 'Lista veículos compartilhados comigo como mecânico (vínculo ativo + concessão)',
+    description: 'Não inclui os veículos do próprio usuário.',
+  })
+  @ApiOkResponse({ type: VehicleResponseDto, isArray: true })
+  findShared(@CurrentUserId() userId: string): Promise<VehicleResponseDto[]> {
+    return this.vehiclesService.findSharedForUser(userId);
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Busca um veículo do usuário atual pelo id' })
   @ApiOkResponse({ type: VehicleResponseDto })

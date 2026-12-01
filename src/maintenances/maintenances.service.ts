@@ -4,6 +4,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
+import {
+  ownerOnlyForbidden,
+  vehicleAccessWhere,
+} from '../common/access/vehicle-access';
 import { PrismaService } from '../prisma/prisma.service';
 import { VehiclesService } from '../vehicles/vehicles.service';
 import { CreateMaintenanceDto } from './dto/create-maintenance.dto';
@@ -32,6 +36,8 @@ export class MaintenancesService {
     return this.prisma.maintenance.create({
       data: {
         vehicleId,
+        createdById: userId,
+        updatedById: userId,
         type: dto.type,
         status: dto.status ?? 'TODO',
         description: dto.description,
@@ -82,7 +88,7 @@ export class MaintenancesService {
     userId: string,
     id: string,
   ): Promise<MaintenanceResponseDto> {
-    return this.findOwnedOrThrow(userId, id);
+    return this.findAccessibleOrThrow(userId, id);
   }
 
   async updateForUser(
@@ -90,7 +96,7 @@ export class MaintenancesService {
     id: string,
     dto: UpdateMaintenanceDto,
   ): Promise<MaintenanceResponseDto> {
-    const current = await this.findOwnedOrThrow(userId, id);
+    const current = await this.findAccessibleOrThrow(userId, id);
 
     if (dto.status !== undefined && dto.status !== current.status) {
       this.assertStatusTransition(
@@ -102,6 +108,7 @@ export class MaintenancesService {
     return this.prisma.maintenance.update({
       where: { id },
       data: {
+        updatedById: userId,
         type: dto.type,
         status: dto.status,
         description: dto.description,
@@ -118,7 +125,10 @@ export class MaintenancesService {
   }
 
   async removeForUser(userId: string, id: string): Promise<void> {
-    await this.findOwnedOrThrow(userId, id);
+    const current = await this.findAccessibleOrThrow(userId, id);
+    if (!(await this.vehiclesService.isOwner(userId, current.vehicleId))) {
+      throw ownerOnlyForbidden();
+    }
     await this.prisma.maintenance.delete({ where: { id } });
   }
 
@@ -170,7 +180,7 @@ export class MaintenancesService {
 
     return {
       ...(scope.vehicleId ? { vehicleId: scope.vehicleId } : {}),
-      ...(scope.userId ? { vehicle: { userId: scope.userId } } : {}),
+      ...(scope.userId ? { vehicle: vehicleAccessWhere(scope.userId) } : {}),
       ...(query.type ? { type: query.type } : {}),
       ...(query.status ? { status: query.status } : {}),
       ...(query.startDate || query.endDate
@@ -182,14 +192,15 @@ export class MaintenancesService {
     };
   }
 
-  private async findOwnedOrThrow(
+  /** Owner or mechanic with an active grant on the record's vehicle. */
+  private async findAccessibleOrThrow(
     userId: string,
     id: string,
   ): Promise<MaintenanceResponseDto> {
     const maintenance = await this.prisma.maintenance.findFirst({
       where: {
         id,
-        vehicle: { userId },
+        vehicle: vehicleAccessWhere(userId),
       },
     });
 

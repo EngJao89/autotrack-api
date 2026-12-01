@@ -17,6 +17,7 @@ describe('MaintenancesService', () => {
   };
   let vehiclesService: {
     findOneForUser: jest.Mock;
+    isOwner: jest.Mock;
   };
 
   const maintenance = {
@@ -46,6 +47,7 @@ describe('MaintenancesService', () => {
     };
     vehiclesService = {
       findOneForUser: jest.fn(),
+      isOwner: jest.fn().mockResolvedValue(true),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -79,6 +81,8 @@ describe('MaintenancesService', () => {
     expect(prisma.maintenance.create).toHaveBeenCalledWith({
       data: {
         vehicleId: 'vehicle_1',
+        createdById: 'user_1',
+        updatedById: 'user_1',
         type: 'Troca de óleo',
         status: 'TODO',
         description: 'Troca de óleo e filtro',
@@ -145,6 +149,7 @@ describe('MaintenancesService', () => {
     expect(prisma.maintenance.update).toHaveBeenCalledWith({
       where: { id: 'maint_1' },
       data: {
+        updatedById: 'user_1',
         type: undefined,
         description: undefined,
         serviceDate: undefined,
