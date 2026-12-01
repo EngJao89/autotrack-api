@@ -142,6 +142,8 @@ Variáveis no `.env` (service account; nunca versionar valores reais):
 FIREBASE_PROJECT_ID=
 FIREBASE_CLIENT_EMAIL=
 FIREBASE_PRIVATE_KEY=
+# Bucket do Firebase Storage para fotos de perfil (ATP-52), ex.: <project-id>.firebasestorage.app
+FIREBASE_STORAGE_BUCKET=
 ```
 
 Se a private key vier com quebras de linha, mantenha-as escapadas como `\n` no `.env`.
@@ -193,7 +195,9 @@ Perfil local (sem senha), vinculado por `firebaseUid`. Decisões: [`docs/auth-an
 | `GET` | `/v1/users/:id` | Bearer ou `X-User-Id` | Perfil do próprio usuário (`403` para outro id) |
 | `PUT` | `/v1/users/:id` | Bearer ou `X-User-Id` | Substitui perfil mutável (omitidos → `null`) |
 | `PATCH` | `/v1/users/:id` | Bearer ou `X-User-Id` | Atualização parcial |
-| `DELETE` | `/v1/users/:id` | Bearer ou `X-User-Id` | Exclusão física (+ cascade de veículos) |
+| `DELETE` | `/v1/users/:id` | Bearer ou `X-User-Id` | Exclusão física (+ cascade de veículos e remoção da foto) |
+| `PUT` | `/v1/users/:id/photo` | Bearer ou `X-User-Id` | Envia/substitui a foto de perfil (`multipart/form-data`, campo `file`, JPEG/PNG/WEBP até 5 MB) |
+| `DELETE` | `/v1/users/:id/photo` | Bearer ou `X-User-Id` | Remove a foto de perfil (idempotente) |
 
 Campos de perfil: `name`, `cnh`, `document`, `documentType` (`CPF`/`CNPJ`), `phone`.
 
@@ -483,6 +487,7 @@ A API escuta em `0.0.0.0` e usa `process.env.PORT` (fornecido pelo Render).
 - `SWAGGER_ENABLED=true` (demo/portfólio)
 - `PGSSL=true` (recomendado em managed Postgres)
 - `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` — service account do Firebase (rotas protegidas)
+- `FIREBASE_STORAGE_BUCKET` — bucket do Firebase Storage para fotos de perfil (obrigatório só para `PUT/DELETE /v1/users/:id/photo`)
 
 Não versionar secrets. Após o primeiro deploy, valide:
 

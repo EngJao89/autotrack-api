@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.
 - Reject misconfigured `FIREBASE_PROJECT_ID` (numeric / mismatched service-account project) at Admin init so Bearer verification no longer fails every login with `AUTH_TOKEN_INVALID` ([ATP-41])
 
 ### Added
+- User profile photo (ATP-52): `PUT /v1/users/:id/photo` (multipart, JPEG/PNG/WEBP up to 5 MB, type validated by magic bytes) and `DELETE /v1/users/:id/photo`; `photoUrl` (signed, 1 h) on the profile; photo object removed on replace and on account deletion; Firebase Storage adapter behind a `UserPhotoStorage` port (`FIREBASE_STORAGE_BUCKET`)
 - Repair estimates (`RepairEstimate` + items) linked to vehicles, server-side totals, status transitions (`DRAFT` / `FINALIZED` / `ARCHIVED`), ownership, and model docs (`docs/repair-estimates-model.md`) ([ATP-38])
 - Maintenance kanban `status` (`TODO` | `IN_PROGRESS` | `DONE`), transition rules, `GET /v1/maintenances` list for the authenticated user, and model docs (`docs/maintenance-kanban-model.md`) ([ATP-39])
 - Documented REST `/v1` contracts and data strategy baseline (`docs/api-contracts-and-data-strategy.md`) ([ATP-2])

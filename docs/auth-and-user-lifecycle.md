@@ -73,6 +73,16 @@ Values are normalized **before** uniqueness checks and persistence (digits only 
 - Related `Vehicle` rows (and their `Maintenance` rows) are removed by Prisma/Postgres `ON DELETE CASCADE`
 - Soft-delete / anonymization (`deletedAt`) is deferred to a future LGPD hardening task
 
+## Profile photo (ATP-52)
+
+- Endpoints: `PUT /v1/users/:id/photo` (multipart field `file`) and `DELETE /v1/users/:id/photo`. Owner only (`403` otherwise); idempotent delete.
+- Accepted formats: JPEG, PNG, WEBP, detected from the file's magic bytes (client mimetype/filename are ignored). Max 5 MB. Otherwise `415` / `413`.
+- Upload goes through the API (no direct client-to-bucket upload), so validation stays server-side.
+- Storage: Firebase Storage behind the `UserPhotoStorage` port (`FIREBASE_STORAGE_BUCKET`). The bucket is private; the DB stores only `User.photoPath`.
+- Reads: `photoUrl` on `GET /v1/users/me` and `GET /v1/users/:id` is a signed URL valid for 1 h. If signing fails, the profile is still returned with `photoUrl: null`.
+- Replace deletes the previous object after the DB update. Account deletion deletes the object after the user row. Storage failures are logged, not surfaced to the caller.
+- Not exposed: `photoPath`, in any response.
+
 ## Related docs
 
 - Firebase console providers: [`docs/firebase-providers.md`](firebase-providers.md)

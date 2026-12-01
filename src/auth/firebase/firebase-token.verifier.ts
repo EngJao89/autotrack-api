@@ -52,6 +52,37 @@ export function assertFirebaseAdminProjectConfig(
   }
 }
 
+/**
+ * Returns the shared Firebase Admin app, initializing it from `FIREBASE_*`
+ * env vars on first use. Shared by token verification and profile photo storage.
+ */
+export function getOrCreateFirebaseAdminApp(configService: ConfigService): App {
+  const existing = getApps()[0];
+  if (existing) {
+    return existing;
+  }
+
+  const projectId = configService.getOrThrow<string>('FIREBASE_PROJECT_ID');
+  const clientEmail = configService.getOrThrow<string>('FIREBASE_CLIENT_EMAIL');
+  const privateKey = normalizeFirebasePrivateKey(
+    configService.getOrThrow<string>('FIREBASE_PRIVATE_KEY'),
+  );
+
+  assertFirebaseAdminProjectConfig(projectId, clientEmail);
+
+  return initializeApp({
+    credential: cert({
+      projectId: projectId.trim(),
+      clientEmail,
+      privateKey,
+    }),
+  });
+}
+
+function normalizeFirebasePrivateKey(value: string): string {
+  return value.replace(/\\n/g, '\n');
+}
+
 @Injectable()
 export class FirebaseTokenVerifierService implements FirebaseTokenVerifier {
   private app: App | null = null;
@@ -85,40 +116,9 @@ export class FirebaseTokenVerifierService implements FirebaseTokenVerifier {
   }
 
   private getApp(): App {
-    if (this.app) {
-      return this.app;
+    if (!this.app) {
+      this.app = getOrCreateFirebaseAdminApp(this.configService);
     }
-
-    const existing = getApps()[0];
-    if (existing) {
-      this.app = existing;
-      return existing;
-    }
-
-    const projectId = this.configService.getOrThrow<string>(
-      'FIREBASE_PROJECT_ID',
-    );
-    const clientEmail = this.configService.getOrThrow<string>(
-      'FIREBASE_CLIENT_EMAIL',
-    );
-    const privateKey = this.normalizePrivateKey(
-      this.configService.getOrThrow<string>('FIREBASE_PRIVATE_KEY'),
-    );
-
-    assertFirebaseAdminProjectConfig(projectId, clientEmail);
-
-    this.app = initializeApp({
-      credential: cert({
-        projectId: projectId.trim(),
-        clientEmail,
-        privateKey,
-      }),
-    });
-
     return this.app;
-  }
-
-  private normalizePrivateKey(value: string): string {
-    return value.replace(/\\n/g, '\n');
   }
 }
