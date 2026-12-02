@@ -173,15 +173,15 @@ describe('Mechanic links (e2e, ATP-57)', () => {
       expect(response.body.code).toBe('INVALID_INVITE_CODE');
     });
 
-    it('requires the mechanic profile to request a link', async () => {
+    it('requires MECHANIC role to request a link', async () => {
       const ownerId = await createUser('Proprietário');
       const plainUserId = await createUser('Comum');
       const code = await createInvite(ownerId);
 
       const response = await redeem(plainUserId, code).expect(403);
-      expect(response.body.code).toBe('MECHANIC_PROFILE_REQUIRED');
+      expect(response.body.code).toBe('ROLE_REQUIRED');
 
-      // The gate runs before the invite is consumed: a real mechanic can still use it.
+      // The guard runs before the invite is consumed: a real mechanic can still use it.
       const mechanicId = await createMechanic();
       await redeem(mechanicId, code).expect(201);
     });
@@ -546,7 +546,7 @@ describe('Mechanic links (e2e, ATP-57)', () => {
         .expect(404);
     });
 
-    it('keeps isMechanic when PUT omits it, and PATCH toggles it', async () => {
+    it('keeps role/isMechanic when PUT omits them, and PATCH toggles role', async () => {
       const mechanicId = await createMechanic();
 
       await http()
@@ -559,13 +559,17 @@ describe('Mechanic links (e2e, ATP-57)', () => {
         .get(`/v1/users/${mechanicId}`)
         .set('X-User-Id', mechanicId)
         .expect(200);
+      expect(profile.body.role).toBe('MECHANIC');
       expect(profile.body.isMechanic).toBe(true);
 
-      await http()
+      const patched = await http()
         .patch(`/v1/users/${mechanicId}`)
         .set('X-User-Id', mechanicId)
-        .send({ isMechanic: false })
+        .send({ role: 'USER' })
         .expect(200);
+      expect(patched.body.role).toBe('USER');
+      expect(patched.body.isMechanic).toBe(false);
     });
+
   });
 });

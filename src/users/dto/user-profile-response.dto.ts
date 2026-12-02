@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { USER_ROLE, type UserRole } from '../../common/roles/user-role';
 
 /**
  * Perfil exposto ao próprio usuário autenticado (GET /v1/users/me, GET /v1/users/:id).
@@ -35,8 +36,16 @@ export class UserProfileResponseDto {
   phone!: string | null;
 
   @ApiProperty({
+    enum: USER_ROLE,
+    example: USER_ROLE.USER,
+    description: 'Papel canônico da conta (ATP-55). Use para roteamento no cliente.',
+  })
+  role!: UserRole;
+
+  @ApiProperty({
     example: false,
-    description: 'Perfil de mecânico: pode solicitar vínculos (ATP-57)',
+    description:
+      'Alias de `role === MECHANIC` (ATP-57). Preferir `role` em clientes novos.',
   })
   isMechanic!: boolean;
 

@@ -6,7 +6,8 @@ import {
 import { ConfigService } from '@nestjs/config';
 import type { FirebaseTokenVerifier } from '../../auth/interfaces/firebase-token-verifier';
 import { UsersService } from '../../users/users.service';
-import { REQUEST_USER_ID_KEY } from './user-context.constants';
+import { USER_ROLE } from '../roles/user-role';
+import { REQUEST_USER_ID_KEY, REQUEST_USER_ROLE_KEY } from './user-context.constants';
 import { UserContextGuard } from './user-context.guard';
 
 describe('UserContextGuard', () => {
@@ -29,6 +30,7 @@ describe('UserContextGuard', () => {
     const request = {
       headers,
       [REQUEST_USER_ID_KEY]: undefined as string | undefined,
+      [REQUEST_USER_ROLE_KEY]: undefined as string | undefined,
       user: undefined as unknown,
     };
 
@@ -68,7 +70,11 @@ describe('UserContextGuard', () => {
       email: 'user@example.com',
       claims: { uid: 'firebase-uid' },
     });
-    usersService.findByFirebaseUidOrThrow.mockResolvedValue({ id: 'local_1' });
+    usersService.findByFirebaseUidOrThrow.mockResolvedValue({
+      id: 'local_1',
+      role: USER_ROLE.MECHANIC,
+      isMechanic: true,
+    });
     const context = createContext({ authorization: 'Bearer valid-token' });
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
@@ -76,20 +82,24 @@ describe('UserContextGuard', () => {
     expect(usersService.findByFirebaseUidOrThrow.mock.calls).toEqual([
       ['firebase-uid'],
     ]);
-    expect(context.switchToHttp().getRequest()[REQUEST_USER_ID_KEY]).toBe(
-      'local_1',
-    );
+    const request = context.switchToHttp().getRequest();
+    expect(request[REQUEST_USER_ID_KEY]).toBe('local_1');
+    expect(request[REQUEST_USER_ROLE_KEY]).toBe(USER_ROLE.MECHANIC);
     expect(usersService.findById).not.toHaveBeenCalled();
   });
 
   it('falls back to X-User-Id in development', async () => {
-    usersService.findById.mockResolvedValue({ id: 'user_1' });
+    usersService.findById.mockResolvedValue({
+      id: 'user_1',
+      role: USER_ROLE.USER,
+      isMechanic: false,
+    });
     const context = createContext({ userId: 'user_1' });
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
-    expect(context.switchToHttp().getRequest()[REQUEST_USER_ID_KEY]).toBe(
-      'user_1',
-    );
+    const request = context.switchToHttp().getRequest();
+    expect(request[REQUEST_USER_ID_KEY]).toBe('user_1');
+    expect(request[REQUEST_USER_ROLE_KEY]).toBe(USER_ROLE.USER);
   });
 
   it('rejects missing local user id header when no bearer', async () => {

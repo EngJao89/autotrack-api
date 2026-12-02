@@ -116,7 +116,7 @@ Todas as respostas de erro seguem:
 }
 ```
 
-Códigos estáveis principais: `VALIDATION_ERROR`, `UNAUTHORIZED`, `NOT_FOUND`, `CONFLICT`, `INTERNAL_ERROR` (+ códigos Auth `AUTH_TOKEN_*`).
+Códigos estáveis principais: `VALIDATION_ERROR`, `UNAUTHORIZED`, `FORBIDDEN`, `ROLE_REQUIRED`, `NOT_FOUND`, `CONFLICT`, `INTERNAL_ERROR` (+ códigos Auth `AUTH_TOKEN_*`).
 
 - Header `X-Request-Id` é aceito; se ausente, a API gera um UUID e devolve no response header
 - Erros `500` são genéricos para o client; detalhes técnicos ficam só nos logs (sem stack/SQL/tokens)
@@ -134,7 +134,7 @@ Provedores e políticas: [`docs/firebase-providers.md`](docs/firebase-providers.
 | Método | Rota | Descrição |
 |---|---|---|
 | `GET` | `/v1/auth/me` | Claims do token (`firebaseUid`, `email`, `emailVerified`) + `localUserId` se já vinculado |
-| `POST` | `/v1/auth/bootstrap` | Cria ou sincroniza o perfil local pelo `firebaseUid` do token (sem body) |
+| `POST` | `/v1/auth/bootstrap` | Cria ou sincroniza o perfil local pelo `firebaseUid` do token (body opcional: `role` só na criação) |
 
 Variáveis no `.env` (service account; nunca versionar valores reais):
 
@@ -189,8 +189,8 @@ Perfil local (sem senha), vinculado por `firebaseUid`. Decisões: [`docs/auth-an
 
 | Método | Rota | Auth | Descrição |
 |---|---|---|---|
-| `POST` | `/v1/auth/bootstrap` | Bearer | Cria/sincroniza perfil a partir do Firebase |
-| `GET` | `/v1/users/me` | Bearer | Perfil local do token, sem `firebaseUid` (`404` se não bootstrapped) |
+| `POST` | `/v1/auth/bootstrap` | Bearer | Cria/sincroniza perfil a partir do Firebase; `role` opcional só na criação (default `USER`) |
+| `GET` | `/v1/users/me` | Bearer | Perfil local do token (`role`, `isMechanic`, sem `firebaseUid`; `404` se não bootstrapped) |
 | `POST` | `/v1/users` | — | Bootstrap local/dev (`email` obrigatório, `name` opcional) |
 | `GET` | `/v1/users/:id` | Bearer ou `X-User-Id` | Perfil do próprio usuário (`403` para outro id) |
 | `PUT` | `/v1/users/:id` | Bearer ou `X-User-Id` | Substitui perfil mutável (omitidos → `null`) |
@@ -199,7 +199,7 @@ Perfil local (sem senha), vinculado por `firebaseUid`. Decisões: [`docs/auth-an
 | `PUT` | `/v1/users/:id/photo` | Bearer ou `X-User-Id` | Envia/substitui a foto de perfil (`multipart/form-data`, campo `file`, JPEG/PNG/WEBP até 5 MB) |
 | `DELETE` | `/v1/users/:id/photo` | Bearer ou `X-User-Id` | Remove a foto de perfil (idempotente) |
 | `POST` | `/v1/mechanic-invites` | Bearer ou `X-User-Id` | Proprietário gera código de convite (24 h, uso único) |
-| `POST` | `/v1/mechanic-links` | Bearer ou `X-User-Id` | Mecânico (`isMechanic`) solicita vínculo com o código → `PENDING` |
+| `POST` | `/v1/mechanic-links` | Bearer ou `X-User-Id` | Mecânico (`role: MECHANIC`) solicita vínculo com o código → `PENDING` (`403` ROLE_REQUIRED caso contrário) |
 | `GET` | `/v1/mechanic-links` | Bearer ou `X-User-Id` | Vínculos em que o usuário é proprietário ou mecânico (`?status=`) |
 | `GET` | `/v1/mechanic-links/:id` | Bearer ou `X-User-Id` | Detalhe de um vínculo (somente participantes) |
 | `POST` | `/v1/mechanic-links/:id/accept` | Bearer ou `X-User-Id` | Proprietário aprova e concede `vehicleIds` → `ACTIVE` |
@@ -231,6 +231,8 @@ curl -X PATCH http://localhost:3333/v1/users/<id> \
 ```
 
 - `firebaseUid` único (somente leitura na API; preenchido no bootstrap)
+- Papel (`role`: `USER` | `MECHANIC`, default `USER`); `isMechanic` espelha `role === MECHANIC` (ATP-55)
+- Escolha de papel na criação: body `{ "role": "MECHANIC" }` em `POST /v1/auth/bootstrap` (ignorado se a conta já existe); depois, `PATCH /v1/users/:id`
 - E-mail único; `document` e `cnh` únicos quando preenchidos; `phone` não é único
 - Documentos/CNH/telefone são normalizados (só dígitos / E.164) e validados
 - `password` / `firebaseUid` em body / secrets são rejeitados

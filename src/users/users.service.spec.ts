@@ -39,6 +39,9 @@ describe('UsersService', () => {
     document: null,
     documentType: null,
     phone: null,
+    photoPath: null as string | null,
+    role: 'USER' as const,
+    isMechanic: false,
     createdAt: new Date('2026-10-05T20:00:00.000Z'),
     updatedAt: new Date('2026-10-05T20:00:00.000Z'),
   };
@@ -83,9 +86,19 @@ describe('UsersService', () => {
     });
 
     expect(prisma.user.create).toHaveBeenCalledWith({
-      data: { email: 'user@example.com', name: 'Example User' },
+      data: {
+        email: 'user@example.com',
+        name: 'Example User',
+        role: 'USER',
+        isMechanic: false,
+      },
     });
-    expect(result).toEqual(user);
+    expect(result).toMatchObject({
+      id: 'user_1',
+      email: 'user@example.com',
+      role: 'USER',
+      isMechanic: false,
+    });
     expect(result).not.toHaveProperty('password');
   });
 
@@ -109,6 +122,8 @@ describe('UsersService', () => {
         firebaseUid: 'firebase-uid',
         email: 'user@example.com',
         name: 'Ada',
+        role: 'USER',
+        isMechanic: false,
       },
     });
   });
