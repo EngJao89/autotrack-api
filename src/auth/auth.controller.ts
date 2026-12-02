@@ -1,6 +1,15 @@
-import { Controller, Get, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiBody,
   ApiConflictResponse,
   ApiOkResponse,
   ApiOperation,
@@ -12,6 +21,7 @@ import { AuthService } from './auth.service';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { AuthErrorResponseDto } from './dto/auth-error.dto';
 import { AuthUserResponseDto } from './dto/auth-user.dto';
+import { BootstrapDto } from './dto/bootstrap.dto';
 import { BootstrapResponseDto } from './dto/bootstrap-response.dto';
 import { AuthGuard } from './guards/auth.guard';
 import type { AuthenticatedUser } from './interfaces/authenticated-user';
@@ -42,10 +52,12 @@ export class AuthController {
   @ApiOperation({
     summary: 'Cria ou sincroniza o perfil local do usuário autenticado',
     description:
-      'Usa exclusivamente o firebaseUid do token verificado. ' +
-      'Na primeira autenticação cria o perfil mínimo; nas seguintes sincroniza e-mail (provider data) quando seguro. ' +
-      'Não aceita body — identidade vem só do Bearer token.',
+      'Identidade vem do Bearer token (firebaseUid). ' +
+      'Na primeira autenticação cria o perfil mínimo (role default USER, ou o `role` do body). ' +
+      'Nas seguintes sincroniza e-mail quando seguro e **ignora** `role` do body — ' +
+      'mudança de papel depois do cadastro é só via PATCH /v1/users/:id (ATP-55).',
   })
+  @ApiBody({ type: BootstrapDto, required: false })
   @ApiOkResponse({ type: BootstrapResponseDto })
   @ApiUnauthorizedResponse({ type: AuthErrorResponseDto })
   @ApiConflictResponse({
@@ -54,7 +66,8 @@ export class AuthController {
   })
   bootstrap(
     @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: BootstrapDto = {},
   ): Promise<BootstrapResponseDto> {
-    return this.authService.bootstrap(user);
+    return this.authService.bootstrap(user, dto.role);
   }
 }

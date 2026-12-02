@@ -11,6 +11,11 @@ datasource db {
   provider = "postgresql"
 }
 
+enum UserRole {
+  USER
+  MECHANIC
+}
+
 model User {
   id                 String           @id @default(cuid())
   firebaseUid        String?          @unique
@@ -22,7 +27,9 @@ model User {
   phone              String?
   /// Storage object path of the profile photo (ATP-52). Never exposed as-is; clients receive a signed `photoUrl`.
   photoPath          String?
-  /// Papel de mecânico (ATP-57). Só pode solicitar vínculos; o proprietário sempre aprova.
+  /// Papel canônico (ATP-55). Default USER; contas existentes permanecem USER.
+  role               UserRole         @default(USER)
+  /// Espelho de `role === MECHANIC` (ATP-57/55). Mantido para compatibilidade; a API sincroniza ambos.
   isMechanic         Boolean          @default(false)
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt

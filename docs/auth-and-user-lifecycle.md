@@ -21,13 +21,22 @@
 
 ### Bootstrap policy
 
-`POST /v1/auth/bootstrap` (Bearer Firebase ID Token, no body):
+`POST /v1/auth/bootstrap` (Bearer Firebase ID Token; body opcional):
 
-1. Lookup by `firebaseUid` → if found, sync permitted fields and return (`created: false`).
+1. Lookup by `firebaseUid` → if found, sync permitted fields and return (`created: false`). Body `role` is **ignored** on existing accounts.
 2. Else lookup by email:
    - Same email with **different** `firebaseUid` → `409` (no improper linking).
    - Same email with **null** `firebaseUid` → link Firebase UID (migration path for local `POST /v1/users` users).
-3. Else create minimum profile (`firebaseUid`, `email`, optional `name` from token) (`created: true`).
+3. Else create minimum profile (`firebaseUid`, `email`, optional `name` from token, `role` from body or default `USER`) (`created: true`).
+
+### Roles (ATP-55)
+
+- Canonical field: `User.role` (`USER` | `MECHANIC`), default `USER`.
+- `isMechanic` mirrors `role === MECHANIC` and stays in sync on writes.
+- Profile responses (`bootstrap` user, `GET /v1/users/me`, `GET /v1/users/:id`) include both `role` and `isMechanic`.
+- Change after signup: `PATCH /v1/users/:id` with `role` and/or `isMechanic` (owner only). Prefer `role`.
+- Route guard: `@Roles('MECHANIC')` on `POST /v1/mechanic-links`. Resource access remains ownership/grant based (ADR 0004).
+- Firebase custom claims are **not** used for role in MVP (see ADR 0005).
 
 ### Email policy
 

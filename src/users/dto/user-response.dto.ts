@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { USER_ROLE, type UserRole } from '../../common/roles/user-role';
 
 export class UserResponseDto {
   @ApiProperty({ example: 'clx123abc' })
@@ -30,7 +31,17 @@ export class UserResponseDto {
   @ApiPropertyOptional({ example: '+5511999999999', nullable: true })
   phone!: string | null;
 
-  @ApiProperty({ example: false })
+  @ApiProperty({
+    enum: USER_ROLE,
+    example: USER_ROLE.USER,
+    description: 'Papel canônico da conta (ATP-55)',
+  })
+  role!: UserRole;
+
+  @ApiProperty({
+    example: false,
+    description: 'Alias de `role === MECHANIC` (compatibilidade ATP-57)',
+  })
   isMechanic!: boolean;
 
   @ApiProperty({ example: '2026-10-05T20:00:00.000Z' })

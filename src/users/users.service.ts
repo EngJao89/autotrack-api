@@ -10,6 +10,8 @@ import {
   PayloadTooLargeException,
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
+import { resolveUserRole, rolePersistence } from '../common/roles/role-sync';
+import { USER_ROLE, type UserRole } from '../common/roles/user-role';
 import { Prisma, type User } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -32,6 +34,8 @@ export interface FirebaseIdentityInput {
   email?: string;
   emailVerified?: boolean;
   name?: string;
+  /** Applied only when creating a new local profile (ATP-55). */
+  role?: UserRole;
 }
 
 export interface BootstrapResult {
@@ -51,10 +55,12 @@ export class UsersService {
 
   async create(dto: CreateUserDto): Promise<UserResponseDto> {
     try {
+      const roleFields = rolePersistence(dto.role ?? USER_ROLE.USER);
       const user = await this.prisma.user.create({
         data: {
           email: dto.email.trim().toLowerCase(),
           name: dto.name,
+          ...roleFields,
         },
       });
       return this.toUserResponse(user);
@@ -153,11 +159,13 @@ export class UsersService {
     }
 
     try {
+      const roleFields = rolePersistence(identity.role ?? USER_ROLE.USER);
       const created = await this.prisma.user.create({
         data: {
           firebaseUid,
           email,
           name: identity.name ?? null,
+          ...roleFields,
         },
       });
       return { created: true, user: this.toUserResponse(created) };
@@ -227,7 +235,17 @@ export class UsersService {
       );
     }
     if (dto.phone !== undefined) data.phone = dto.phone;
-    if (dto.isMechanic !== undefined) data.isMechanic = dto.isMechanic;
+    if (dto.role !== undefined || dto.isMechanic !== undefined) {
+      Object.assign(
+        data,
+        rolePersistence(
+          resolveUserRole({
+            role: dto.role,
+            isMechanic: dto.isMechanic,
+          }),
+        ),
+      );
+    }
 
     try {
       const user = await this.prisma.user.update({
@@ -354,6 +372,7 @@ export class UsersService {
 
   /** Explicit allowlist: never exposes `photoPath` (internal storage key). */
   private toUserResponse(user: User): UserResponseDto {
+    const role = resolveUserRole(user);
     return {
       id: user.id,
       firebaseUid: user.firebaseUid,
@@ -363,13 +382,15 @@ export class UsersService {
       document: user.document,
       documentType: user.documentType,
       phone: user.phone,
-      isMechanic: user.isMechanic,
+      role,
+      isMechanic: role === USER_ROLE.MECHANIC,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
     };
   }
 
   private async toProfile(user: User): Promise<UserProfileResponseDto> {
+    const role = resolveUserRole(user);
     return {
       id: user.id,
       email: user.email,
@@ -378,7 +399,8 @@ export class UsersService {
       document: user.document,
       documentType: user.documentType,
       phone: user.phone,
-      isMechanic: user.isMechanic,
+      role,
+      isMechanic: role === USER_ROLE.MECHANIC,
       photoUrl: await this.resolvePhotoUrl(user.photoPath),
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,

@@ -107,6 +107,8 @@ describe('AuthController (e2e)', () => {
         firebaseUid: 'firebase-uid',
         email: 'user@example.com',
         name: 'Ada Lovelace',
+        role: 'USER',
+        isMechanic: false,
       },
     });
     expect(response.body.user.id).toEqual(expect.any(String));
@@ -119,6 +121,31 @@ describe('AuthController (e2e)', () => {
       .expect(200);
 
     expect(me.body.localUserId).toBe(response.body.user.id);
+  });
+
+  it('POST /v1/auth/bootstrap accepts role only on create', async () => {
+    tokenVerifier.verifyIdToken.mockResolvedValue(createAuthenticatedUser());
+
+    const created = await request(app.getHttpServer())
+      .post('/v1/auth/bootstrap')
+      .set('Authorization', 'Bearer valid-token')
+      .send({ role: 'MECHANIC' })
+      .expect(200);
+
+    expect(created.body).toMatchObject({
+      created: true,
+      user: { role: 'MECHANIC', isMechanic: true },
+    });
+
+    const again = await request(app.getHttpServer())
+      .post('/v1/auth/bootstrap')
+      .set('Authorization', 'Bearer valid-token')
+      .send({ role: 'USER' })
+      .expect(200);
+
+    expect(again.body.created).toBe(false);
+    expect(again.body.user.role).toBe('MECHANIC');
+    expect(again.body.user.isMechanic).toBe(true);
   });
 
   it('POST /v1/auth/bootstrap is idempotent for the same firebaseUid', async () => {

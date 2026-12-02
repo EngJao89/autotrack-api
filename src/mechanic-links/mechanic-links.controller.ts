@@ -23,6 +23,9 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { HttpErrorResponseDto } from '../common/dto/http-error.dto';
+import { Roles } from '../common/roles/roles.decorator';
+import { RolesGuard } from '../common/roles/roles.guard';
+import { USER_ROLE } from '../common/roles/user-role';
 import { CurrentUserId } from '../common/user-context/current-user-id.decorator';
 import { UserContextGuard } from '../common/user-context/user-context.guard';
 import { ListMechanicLinksQueryDto } from './dto/list-mechanic-links.query.dto';
@@ -46,14 +49,18 @@ export class MechanicLinksController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
+  @Roles(USER_ROLE.MECHANIC)
+  @UseGuards(RolesGuard)
   @ApiOperation({
     summary: 'Mecânico solicita vínculo com um código de convite',
     description:
-      'Cria um vínculo PENDING. Exige perfil de mecânico (isMechanic). Não concede acesso até o proprietário aprovar.',
+      'Cria um vínculo PENDING. Exige papel MECHANIC (`role` / `isMechanic`). ' +
+      'Não concede acesso até o proprietário aprovar.',
   })
   @ApiCreatedResponse({ type: MechanicLinkResponseDto })
   @ApiForbiddenResponse({
-    description: 'Conta não marcada como mecânico (MECHANIC_PROFILE_REQUIRED)',
+    description:
+      'Sem papel MECHANIC (ROLE_REQUIRED / MECHANIC_PROFILE_REQUIRED)',
     type: HttpErrorResponseDto,
   })
   request(

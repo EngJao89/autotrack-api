@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- User roles (ATP-55): `User.role` (`USER` | `MECHANIC`, default `USER`), optional `role` on bootstrap/create (applied only on create), `@Roles` + `RolesGuard` on `POST /v1/mechanic-links`, profile responses expose `role` (kept in sync with `isMechanic`). Model in `docs/adr/0005-user-roles-and-authorization.md` (Proposed)
+
 ### Changed
 - `GET /v1/users/me` and `GET /v1/users/:id` return `UserProfileResponseDto` without the internal `firebaseUid`; `GET /v1/users/:id` now requires auth (Bearer or local `X-User-Id`) and only returns the caller's own profile (`403` otherwise) (ATP-49)
 

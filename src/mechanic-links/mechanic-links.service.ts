@@ -82,13 +82,15 @@ export class MechanicLinksService {
   ): Promise<MechanicLinkResponseDto> {
     const mechanic = await this.prisma.user.findUnique({
       where: { id: mechanicId },
-      select: { isMechanic: true },
+      select: { role: true, isMechanic: true },
     });
-    if (!mechanic?.isMechanic) {
+    const isMechanic =
+      mechanic?.role === 'MECHANIC' || mechanic?.isMechanic === true;
+    if (!mechanic || !isMechanic) {
       throw new ForbiddenException({
         code: MECHANIC_LINK_ERROR.MECHANIC_PROFILE_REQUIRED,
         message:
-          'Marque sua conta como mecânico (PATCH /v1/users/:id) antes de solicitar vínculos',
+          'Defina o papel MECHANIC (PATCH /v1/users/:id com role ou isMechanic) antes de solicitar vínculos',
       });
     }
 

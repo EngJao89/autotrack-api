@@ -54,7 +54,7 @@ describe('AuthService', () => {
     expect(profile.localUserId).toBeNull();
   });
 
-  it('bootstraps via UsersService using token claims only', async () => {
+  it('bootstraps via UsersService using token claims and optional role', async () => {
     usersService.bootstrapFromFirebase.mockResolvedValue({
       created: true,
       user: {
@@ -66,27 +66,34 @@ describe('AuthService', () => {
         document: null,
         documentType: null,
         phone: null,
+        role: 'MECHANIC',
+        isMechanic: true,
         createdAt: new Date(),
         updatedAt: new Date(),
       },
     });
 
-    const result = await service.bootstrap({
-      userId: 'firebase-uid',
-      firebaseUid: 'firebase-uid',
-      email: 'user@example.com',
-      emailVerified: true,
-      name: 'Ada',
-      claims: { uid: 'firebase-uid' },
-    });
+    const result = await service.bootstrap(
+      {
+        userId: 'firebase-uid',
+        firebaseUid: 'firebase-uid',
+        email: 'user@example.com',
+        emailVerified: true,
+        name: 'Ada',
+        claims: { uid: 'firebase-uid' },
+      },
+      'MECHANIC',
+    );
 
     expect(usersService.bootstrapFromFirebase).toHaveBeenCalledWith({
       firebaseUid: 'firebase-uid',
       email: 'user@example.com',
       emailVerified: true,
       name: 'Ada',
+      role: 'MECHANIC',
     });
     expect(result.created).toBe(true);
     expect(result.user.firebaseUid).toBe('firebase-uid');
+    expect(result.user.role).toBe('MECHANIC');
   });
 });
