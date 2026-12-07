@@ -198,6 +198,10 @@ Perfil local (sem senha), vinculado por `firebaseUid`. Decisões: [`docs/auth-an
 | `DELETE` | `/v1/users/:id` | Bearer ou `X-User-Id` | Exclusão física (+ cascade de veículos e remoção da foto) |
 | `PUT` | `/v1/users/:id/photo` | Bearer ou `X-User-Id` | Envia/substitui a foto de perfil (`multipart/form-data`, campo `file`, JPEG/PNG/WEBP até 5 MB) |
 | `DELETE` | `/v1/users/:id/photo` | Bearer ou `X-User-Id` | Remove a foto de perfil (idempotente) |
+| `POST` | `/v1/mechanic-profiles` | Bearer ou `X-User-Id` | Mecânico cria perfil profissional (`409` se já existe; `403` ROLE_REQUIRED para `USER`) |
+| `GET` | `/v1/mechanic-profiles/me` | Bearer ou `X-User-Id` | Próprio perfil profissional completo (`404` se ainda não criou) |
+| `PATCH` | `/v1/mechanic-profiles/me` | Bearer ou `X-User-Id` | Atualiza o próprio perfil profissional (parcial; `null` limpa) |
+| `GET` | `/v1/mechanic-profiles/:userId` | Bearer ou `X-User-Id` | Self → completo; owner com vínculo `ACTIVE` → público (sem documento); demais → `404` |
 | `POST` | `/v1/mechanic-invites` | Bearer ou `X-User-Id` | Proprietário gera código de convite (24 h, uso único) |
 | `POST` | `/v1/mechanic-links` | Bearer ou `X-User-Id` | Mecânico (`role: MECHANIC`) solicita vínculo com o código → `PENDING` (`403` ROLE_REQUIRED caso contrário) |
 | `GET` | `/v1/mechanic-links` | Bearer ou `X-User-Id` | Vínculos em que o usuário é proprietário ou mecânico (`?status=`) |
@@ -209,7 +213,9 @@ Perfil local (sem senha), vinculado por `firebaseUid`. Decisões: [`docs/auth-an
 | `DELETE` | `/v1/mechanic-links/:id/vehicles/:vehicleId` | Bearer ou `X-User-Id` | Proprietário retira a concessão de um veículo |
 | `GET` | `/v1/vehicles/shared` | Bearer ou `X-User-Id` | Veículos compartilhados comigo como mecânico |
 
-Campos de perfil: `name`, `cnh`, `document`, `documentType` (`CPF`/`CNPJ`), `phone`.
+Campos de perfil pessoal: `name`, `cnh`, `document`, `documentType` (`CPF`/`CNPJ`), `phone`.
+
+Perfil profissional do mecânico (ATP-56 / ADR 0006), distinto do pessoal: `displayName`, `document`/`documentType`, `phone`, `city`, `serviceAddress`, `specialties[]`, `description`. Documento profissional é privado (só self); o proprietário com vínculo `ACTIVE` vê a visão pública.
 
 ```bash
 # criar

@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- Mechanic professional profile (ATP-56): `MechanicProfile` 1:1 with `User` (`displayName`, document CPF/CNPJ, phone, city, serviceAddress, specialties, description); `POST/GET/PATCH /v1/mechanic-profiles` self-service for `MECHANIC` only (`403` ROLE_REQUIRED for `USER`); `GET /v1/mechanic-profiles/:userId` returns full view to self and public view (no document) to owners with an ACTIVE link; model in `docs/adr/0006-mechanic-professional-profile.md` (Proposed)
 - User roles (ATP-55): `User.role` (`USER` | `MECHANIC`, default `USER`), optional `role` on bootstrap/create (applied only on create), `@Roles` + `RolesGuard` on `POST /v1/mechanic-links`, profile responses expose `role` (kept in sync with `isMechanic`). Model in `docs/adr/0005-user-roles-and-authorization.md` (Proposed)
 
 ### Changed
