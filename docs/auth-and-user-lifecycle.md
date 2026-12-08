@@ -29,8 +29,9 @@
    - Same email with **null** `firebaseUid` → link Firebase UID (migration path for local `POST /v1/users` users).
 3. Else create minimum profile (`firebaseUid`, `email`, optional `name` from token, `role` from body or default `USER`) (`created: true`).
 
-### Roles (ATP-55)
+### Roles (ATP-54 / ATP-55)
 
+- Domain map: ADR 0007 (ATP-54). Details: ADR 0005 (papel), ADR 0004 (vínculo/acesso).
 - Canonical field: `User.role` (`USER` | `MECHANIC`), default `USER`.
 - `isMechanic` mirrors `role === MECHANIC` and stays in sync on writes.
 - Profile responses (`bootstrap` user, `GET /v1/users/me`, `GET /v1/users/:id`) include both `role` and `isMechanic`.
