@@ -5,8 +5,9 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- Domain model ADR for user/mechanic roles and access rules (`docs/adr/0007-user-mechanic-roles-domain-model.md`); accepts ADRs 0004 and 0005 with evidence from ATP-55/57 ([ATP-54])
 - Mechanic professional profile (ATP-56): `MechanicProfile` 1:1 with `User` (`displayName`, document CPF/CNPJ, phone, city, serviceAddress, specialties, description); `POST/GET/PATCH /v1/mechanic-profiles` self-service for `MECHANIC` only (`403` ROLE_REQUIRED for `USER`); `GET /v1/mechanic-profiles/:userId` returns full view to self and public view (no document) to owners with an ACTIVE link; model in `docs/adr/0006-mechanic-professional-profile.md` (Proposed)
-- User roles (ATP-55): `User.role` (`USER` | `MECHANIC`, default `USER`), optional `role` on bootstrap/create (applied only on create), `@Roles` + `RolesGuard` on `POST /v1/mechanic-links`, profile responses expose `role` (kept in sync with `isMechanic`). Model in `docs/adr/0005-user-roles-and-authorization.md` (Proposed)
+- User roles (ATP-55): `User.role` (`USER` | `MECHANIC`, default `USER`), optional `role` on bootstrap/create (applied only on create), `@Roles` + `RolesGuard` on `POST /v1/mechanic-links`, profile responses expose `role` (kept in sync with `isMechanic`). Model in `docs/adr/0005-user-roles-and-authorization.md` (Accepted)
 
 ### Changed
 - `GET /v1/users/me` and `GET /v1/users/:id` return `UserProfileResponseDto` without the internal `firebaseUid`; `GET /v1/users/:id` now requires auth (Bearer or local `X-User-Id`) and only returns the caller's own profile (`403` otherwise) (ATP-49)
@@ -17,7 +18,7 @@ All notable changes to this project will be documented in this file.
 - Reject misconfigured `FIREBASE_PROJECT_ID` (numeric / mismatched service-account project) at Admin init so Bearer verification no longer fails every login with `AUTH_TOKEN_INVALID` ([ATP-41])
 
 ### Added
-- Mechanic access (ATP-57): owner-generated single-use invite codes (24 h), mechanic link requests (`PENDING`) approved by the owner with per-vehicle grants (`ACTIVE`), reject/revoke with preserved history, `/v1/mechanic-links/*`, `GET /v1/vehicles/shared`, `User.isMechanic`, and `createdById`/`updatedById` audit on maintenances and repair estimates. Vehicle, maintenance and estimate access now follows one rule (`common/access/vehicle-access.ts`); mechanics cannot delete records or change estimate status. Model in `docs/adr/0004-mechanic-access-model.md` (Proposed)
+- Mechanic access (ATP-57): owner-generated single-use invite codes (24 h), mechanic link requests (`PENDING`) approved by the owner with per-vehicle grants (`ACTIVE`), reject/revoke with preserved history, `/v1/mechanic-links/*`, `GET /v1/vehicles/shared`, `User.isMechanic`, and `createdById`/`updatedById` audit on maintenances and repair estimates. Vehicle, maintenance and estimate access now follows one rule (`common/access/vehicle-access.ts`); mechanics cannot delete records or change estimate status. Model in `docs/adr/0004-mechanic-access-model.md` (Accepted)
 - User profile photo (ATP-52): `PUT /v1/users/:id/photo` (multipart, JPEG/PNG/WEBP up to 5 MB, type validated by magic bytes) and `DELETE /v1/users/:id/photo`; `photoUrl` (signed, 1 h) on the profile; photo object removed on replace and on account deletion; Firebase Storage adapter behind a `UserPhotoStorage` port (`FIREBASE_STORAGE_BUCKET`)
 - Repair estimates (`RepairEstimate` + items) linked to vehicles, server-side totals, status transitions (`DRAFT` / `FINALIZED` / `ARCHIVED`), ownership, and model docs (`docs/repair-estimates-model.md`) ([ATP-38])
 - Maintenance kanban `status` (`TODO` | `IN_PROGRESS` | `DONE`), transition rules, `GET /v1/maintenances` list for the authenticated user, and model docs (`docs/maintenance-kanban-model.md`) ([ATP-39])

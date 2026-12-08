@@ -1,8 +1,8 @@
 # ADR 0004 — Vínculo mecânico ↔ proprietário e acesso a veículos e reparos
 
-- **Status:** Proposto (implementado em ATP-57; aguarda revisão e aceite)
+- **Status:** Aceito
 - **Data de registro:** 2026-11-30
-- **Decisão original (se conhecida):** desconhecida (primeira definição)
+- **Decisão original (se conhecida):** desconhecida (primeira definição); aceite formal via ATP-54 / ADR 0007 (2026-12-07)
 - **Owners / revisores:** João Ricardo (produto/API)
 - **Escopo:** Transversal
 - **Fonte (se transversal):** `autotrack-api`
@@ -117,6 +117,7 @@ Não participantes recebem **404** em vínculos e recursos (sem vazar existênci
 ## Referências
 
 - Task: ATP-57 (Notion) — "API: vínculo entre usuário e mecânico e acesso a veículos e reparos"
+- Domínio (mapa): [ADR 0007 — Modelo de papéis e regras de acesso](0007-user-mechanic-roles-domain-model.md) (ATP-54)
 - [ADR 0001 — Identidade Firebase e perfil local](0001-firebase-identity-and-local-profile.md) (identidade e ownership por `User.id`)
 - [ADR 0003 — Fronteira API/Mobile e contratos](0003-api-mobile-boundary-and-contracts.md)
 - Código: `src/mechanic-links/`, `src/common/access/vehicle-access.ts`, `test/mechanic-links.e2e-spec.ts`

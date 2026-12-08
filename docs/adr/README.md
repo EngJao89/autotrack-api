@@ -34,9 +34,10 @@ Documentos de implementação (guias), **não** são ADRs — os ADRs apontam pa
 | [0001](0001-firebase-identity-and-local-profile.md) | Identidade Firebase e perfil local | Aceito | Transversal |
 | [0002](0002-postgresql-and-prisma-persistence.md) | Persistência PostgreSQL e Prisma | Aceito | API |
 | [0003](0003-api-mobile-boundary-and-contracts.md) | Fronteira API/Mobile e contratos | Aceito | Transversal |
-| [0004](0004-mechanic-access-model.md) | Vínculo mecânico ↔ proprietário e acesso a veículos e reparos | Proposto | Transversal |
-| [0005](0005-user-roles-and-authorization.md) | Papéis de usuário/mecânico e autorização por papel | Proposto | Transversal |
+| [0004](0004-mechanic-access-model.md) | Vínculo mecânico ↔ proprietário e acesso a veículos e reparos | Aceito | Transversal |
+| [0005](0005-user-roles-and-authorization.md) | Papéis de usuário/mecânico e autorização por papel | Aceito | Transversal |
 | [0006](0006-mechanic-professional-profile.md) | Perfil profissional do mecânico | Proposto | Transversal |
+| [0007](0007-user-mechanic-roles-domain-model.md) | Modelo de papéis usuário/mecânico e regras de acesso (domínio) | Aceito | Transversal |
 
 ## Backlog de ADRs (não aceitos aqui)
 

@@ -1,8 +1,8 @@
 # ADR 0005 — Papéis de usuário/mecânico e autorização por papel
 
-- **Status:** Proposto (implementado em ATP-55; aguarda revisão e aceite)
+- **Status:** Aceito
 - **Data de registro:** 2026-12-02
-- **Decisão original (se conhecida):** desconhecida (primeira definição formal de `role`)
+- **Decisão original (se conhecida):** desconhecida (primeira definição formal de `role`); aceite formal via ATP-54 / ADR 0007 (2026-12-07)
 - **Owners / revisores:** João Ricardo (produto/API)
 - **Escopo:** Transversal
 - **Fonte (se transversal):** `autotrack-api`
@@ -96,6 +96,7 @@ O serviço de vínculos mantém checagem defensiva (`MECHANIC_PROFILE_REQUIRED`)
 ## Referências
 
 - Task: ATP-55 (Notion) — "API: papéis de usuário e mecânico com autorização por papel"
+- Domínio (mapa): [ADR 0007 — Modelo de papéis e regras de acesso](0007-user-mechanic-roles-domain-model.md) (ATP-54)
 - Task relacionada: ATP-58 (Mobile — escolha de papel)
 - [ADR 0004 — Vínculo mecânico e acesso](0004-mechanic-access-model.md)
 - [ADR 0001 — Identidade Firebase e perfil local](0001-firebase-identity-and-local-profile.md)
