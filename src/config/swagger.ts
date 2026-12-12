@@ -9,6 +9,16 @@ import { CreateEstimateDto } from '../estimates/dto/create-estimate.dto';
 import { EstimateResponseDto } from '../estimates/dto/estimate-response.dto';
 import { CreateMaintenanceDto } from '../maintenances/dto/create-maintenance.dto';
 import { MaintenanceResponseDto } from '../maintenances/dto/maintenance-response.dto';
+import {
+  NotificationPreferenceResponseDto,
+  UpdateNotificationPreferencesDto,
+} from '../notifications/dto/notification-preference.dto';
+import {
+  MarkAllReadResponseDto,
+  NotificationListResponseDto,
+  NotificationResponseDto,
+  UnreadCountResponseDto,
+} from '../notifications/dto/notification-response.dto';
 import { CreateUserDto } from '../users/dto/create-user.dto';
 import { PutUserDto } from '../users/dto/put-user.dto';
 import { UpdateUserDto } from '../users/dto/update-user.dto';
@@ -41,6 +51,7 @@ export function setupSwagger(app: INestApplication): void {
     .addTag('Vehicles', 'Veículos')
     .addTag('Maintenance', 'Manutenções')
     .addTag('Estimates', 'Orçamentos de reparo (ATP-38)')
+    .addTag('Notifications', 'Caixa de notificações e preferências (ATP-65)')
     .addTag('Health', 'Saúde da aplicação')
     .addBearerAuth(
       {
@@ -71,6 +82,12 @@ export function setupSwagger(app: INestApplication): void {
       MaintenanceResponseDto,
       CreateEstimateDto,
       EstimateResponseDto,
+      NotificationResponseDto,
+      NotificationListResponseDto,
+      UnreadCountResponseDto,
+      MarkAllReadResponseDto,
+      NotificationPreferenceResponseDto,
+      UpdateNotificationPreferencesDto,
     ],
   });
 

@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- Notification inbox (ATP-65): `Notification` + `NotificationPreference` models; `GET /v1/notifications` (cursor pagination, newest first), `GET /v1/notifications/unread-count`, `PATCH /v1/notifications/:id/read`, `POST /v1/notifications/read-all`, `GET/PUT /v1/notifications/preferences` (catalog defaults); owner-only access; CASCADE on account delete; 90-day retention helper; docs in `docs/notifications-inbox.md`
 - Domain model ADR for user/mechanic roles and access rules (`docs/adr/0007-user-mechanic-roles-domain-model.md`); accepts ADRs 0004 and 0005 with evidence from ATP-55/57 ([ATP-54])
 - Mechanic professional profile (ATP-56): `MechanicProfile` 1:1 with `User` (`displayName`, document CPF/CNPJ, phone, city, serviceAddress, specialties, description); `POST/GET/PATCH /v1/mechanic-profiles` self-service for `MECHANIC` only (`403` ROLE_REQUIRED for `USER`); `GET /v1/mechanic-profiles/:userId` returns full view to self and public view (no document) to owners with an ACTIVE link; model in `docs/adr/0006-mechanic-professional-profile.md` (Proposed)
 - User roles (ATP-55): `User.role` (`USER` | `MECHANIC`, default `USER`), optional `role` on bootstrap/create (applied only on create), `@Roles` + `RolesGuard` on `POST /v1/mechanic-links`, profile responses expose `role` (kept in sync with `isMechanic`). Model in `docs/adr/0005-user-roles-and-authorization.md` (Accepted)
