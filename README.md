@@ -393,6 +393,35 @@ curl -X POST "http://localhost:3333/v1/vehicles/$VEHICLE_ID/estimates" \
   -d '{"title":"Troca de embreagem","items":[{"description":"Kit","category":"PART","quantity":1,"unitPriceCents":89000}]}'
 ```
 
+## Notifications (caixa in-app)
+
+Histórico persistido para o app (ATP-65), independente do push chegar. Somente o dono acessa. Produzidas pelo serviço de envio (ATP-64); este módulo expõe leitura, leitura/marcado e preferências. Modelo: [`docs/notifications-inbox.md`](docs/notifications-inbox.md).
+
+| Método | Rota | Auth | Descrição |
+|---|---|---|---|
+| `GET` | `/v1/notifications` | Bearer ou `X-User-Id` | Lista (mais recente primeiro); `?limit=&cursor=&unreadOnly=` |
+| `GET` | `/v1/notifications/unread-count` | Bearer ou `X-User-Id` | Contador de não lidas |
+| `POST` | `/v1/notifications/read-all` | Bearer ou `X-User-Id` | Marca todas como lidas |
+| `PATCH` | `/v1/notifications/:id/read` | Bearer ou `X-User-Id` | Marca uma como lida (`404` se não for do usuário) |
+| `GET` | `/v1/notifications/preferences` | Bearer ou `X-User-Id` | Preferências por tipo (defaults do catálogo) |
+| `PUT` | `/v1/notifications/preferences` | Bearer ou `X-User-Id` | Upsert de preferências (`inAppEnabled` / `pushEnabled`) |
+
+Resposta da lista: `{ items, nextCursor }` com `type`, `title`, `body`, `resource`, `createdAt`, `readAt` — sem `actorId` / `idempotencyKey` / `userId`.
+
+- Paginação por **cursor** estável (`createdAt` + `id`); `limit` default 20, máx. 50
+- Preferência `inAppEnabled: false` impede persistir na caixa; `pushEnabled` é consultado pelo envio
+- Exclusão da conta remove notificações e preferências (CASCADE); não apaga dados de negócio
+- Retenção da caixa: 90 dias (`purgeExpired`)
+
+```bash
+curl "http://localhost:3333/v1/notifications?limit=20" -H "X-User-Id: $USER_ID"
+curl "http://localhost:3333/v1/notifications/unread-count" -H "X-User-Id: $USER_ID"
+curl -X PATCH "http://localhost:3333/v1/notifications/$NOTIF_ID/read" -H "X-User-Id: $USER_ID"
+curl -X PUT "http://localhost:3333/v1/notifications/preferences" \
+  -H "Content-Type: application/json" -H "X-User-Id: $USER_ID" \
+  -d '{"items":[{"eventType":"ESTIMATE_CREATED","inAppEnabled":true,"pushEnabled":false}]}'
+```
+
 ## Documentação OpenAPI (Swagger)
 
 A UI do Swagger fica em:

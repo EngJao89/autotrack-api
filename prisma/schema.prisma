@@ -33,11 +33,13 @@ model User {
   isMechanic         Boolean          @default(false)
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
-  vehicles           Vehicle[]
-  mechanicInvites    MechanicInvite[]
-  ownedMechanicLinks MechanicLink[]   @relation("MechanicLinkOwner")
-  mechanicLinks      MechanicLink[]   @relation("MechanicLinkMechanic")
-  mechanicProfile    MechanicProfile?
+  vehicles                  Vehicle[]
+  mechanicInvites           MechanicInvite[]
+  ownedMechanicLinks        MechanicLink[]              @relation("MechanicLinkOwner")
+  mechanicLinks             MechanicLink[]              @relation("MechanicLinkMechanic")
+  mechanicProfile           MechanicProfile?
+  notifications             Notification[]
+  notificationPreferences   NotificationPreference[]
 }
 
 /// Perfil profissional do mecânico (ATP-56 / ADR 0006). Distinto do perfil pessoal em User.
@@ -207,4 +209,43 @@ model MechanicVehicleGrant {
 
   @@unique([linkId, vehicleId])
   @@index([vehicleId])
+}
+
+/// Caixa de notificações in-app (ATP-65). Alimentada pelo serviço de envio (ATP-64).
+/// Dados pessoais de UX: removidos com a conta (CASCADE). Não altera dados de negócio.
+model Notification {
+  id             String    @id @default(cuid())
+  userId         String
+  /// Tipo canônico do catálogo (ex.: MECHANIC_LINK_REQUESTED).
+  eventType      String
+  title          String
+  body           String
+  /// Tipo do recurso relacionado para navegação (ex.: mechanic_link).
+  resourceType   String?
+  resourceId     String?
+  readAt         DateTime?
+  /// Quem disparou o evento (não exposto na API pública).
+  actorId        String?
+  /// Idempotência do produtor (não exposto na API pública).
+  idempotencyKey String?   @unique
+  createdAt      DateTime  @default(now())
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([userId, readAt])
+}
+
+/// Preferências por tipo de evento (ATP-65). Ausência = default do catálogo.
+model NotificationPreference {
+  id           String   @id @default(cuid())
+  userId       String
+  eventType    String
+  inAppEnabled Boolean  @default(true)
+  pushEnabled  Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, eventType])
+  @@index([userId])
 }

@@ -68,6 +68,8 @@ export async function resetDatabase(prisma: PrismaService): Promise<void> {
   await prisma.mechanicLink.deleteMany();
   await prisma.mechanicInvite.deleteMany();
   await prisma.mechanicProfile.deleteMany();
+  await prisma.notification.deleteMany();
+  await prisma.notificationPreference.deleteMany();
   await prisma.vehicle.deleteMany();
   await prisma.user.deleteMany();
 }
