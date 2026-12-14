@@ -4,7 +4,7 @@ Contrato da API para histórico in-app, leitura e preferências. O **serviço de
 
 ## Catálogo MVP
 
-Tipos em `src/notifications/notification.constants.ts` (defaults: in-app e push habilitados):
+Tipos em `src/notifications/notification.constants.ts`. Destinatários, templates PT-BR e payload de navegação: `src/notifications/notification-catalog.ts` ([ATP-62](push-event-catalog.md) / [ADR 0008](adr/0008-push-event-catalog.md)).
 
 | eventType | resourceType típico |
 |---|---|
@@ -12,7 +12,7 @@ Tipos em `src/notifications/notification.constants.ts` (defaults: in-app e push 
 | `MAINTENANCE_CREATED` / `_UPDATED` | `maintenance` |
 | `ESTIMATE_CREATED` / `_FINALIZED` | `estimate` |
 
-Novos tipos ficam fora do escopo desta task (ADR de catálogo de push pode refinar destinatários/textos).
+Defaults de canal: in-app e push habilitados. Novos tipos exigem atualizar o catálogo (ATP-62) e este contrato.
 
 ## Isolamento e LGPD
 

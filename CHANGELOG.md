@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- Push event catalog and recipient rules (ATP-62): ADR 0008; canonical catalog in `src/notifications/notification-catalog.ts` (templates PT-BR, recipient rules, `buildPushData` / `resolveNotificationCopy` / `excludeActorFromRecipients` / `resolveIntendedRole`); guide in `docs/push-event-catalog.md`
 - Push device registration (ATP-63): `PushDevice` model (Expo token, platform, deviceId, active/lastUsedAt); `PUT/GET /v1/devices`, `POST /v1/devices/unregister` (logout), `DELETE /v1/devices/:id`; token reassignment across accounts; max 10 active devices; provider invalidation + inactivity purge helpers for ATP-64; CASCADE on account delete; docs in `docs/push-devices.md`
 - Notification inbox (ATP-65): `Notification` + `NotificationPreference` models; `GET /v1/notifications` (cursor pagination, newest first), `GET /v1/notifications/unread-count`, `PATCH /v1/notifications/:id/read`, `POST /v1/notifications/read-all`, `GET/PUT /v1/notifications/preferences` (catalog defaults); owner-only access; CASCADE on account delete; 90-day retention helper; docs in `docs/notifications-inbox.md`
 - Domain model ADR for user/mechanic roles and access rules (`docs/adr/0007-user-mechanic-roles-domain-model.md`); accepts ADRs 0004 and 0005 with evidence from ATP-55/57 ([ATP-54])

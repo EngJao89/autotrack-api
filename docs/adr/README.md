@@ -26,6 +26,9 @@ Documentos de implementação (guias), **não** são ADRs — os ADRs apontam pa
 | [`docs/api-mobile-boundary.md`](../api-mobile-boundary.md) | Fronteira operacional API ↔ Mobile (ATP-13) |
 | [`docs/api-contracts-and-data-strategy.md`](../api-contracts-and-data-strategy.md) | Contratos REST `/v1` e estratégia de dados (ATP-2) |
 | [`docs/openapi-client-plan.md`](../openapi-client-plan.md) | Plano de geração de client TS (ATP-12) |
+| [`docs/notifications-inbox.md`](../notifications-inbox.md) | Caixa in-app e preferências (ATP-65) |
+| [`docs/push-event-catalog.md`](../push-event-catalog.md) | Catálogo operacional de eventos de push (ATP-62) |
+| [`docs/push-devices.md`](../push-devices.md) | Registro de dispositivos Expo (ATP-63) |
 
 ## Índice de ADRs
 
@@ -38,6 +41,7 @@ Documentos de implementação (guias), **não** são ADRs — os ADRs apontam pa
 | [0005](0005-user-roles-and-authorization.md) | Papéis de usuário/mecânico e autorização por papel | Aceito | Transversal |
 | [0006](0006-mechanic-professional-profile.md) | Perfil profissional do mecânico | Proposto | Transversal |
 | [0007](0007-user-mechanic-roles-domain-model.md) | Modelo de papéis usuário/mecânico e regras de acesso (domínio) | Aceito | Transversal |
+| [0008](0008-push-event-catalog.md) | Catálogo de eventos e regras de push (usuário e mecânico) | Aceito | Transversal |
 
 ## Backlog de ADRs (não aceitos aqui)
 
