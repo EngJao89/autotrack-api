@@ -81,7 +81,13 @@ Values are normalized **before** uniqueness checks and persistence (digits only 
 `DELETE /v1/users/:id` performs a **physical delete**.
 
 - Related `Vehicle` rows (and their `Maintenance` rows) are removed by Prisma/Postgres `ON DELETE CASCADE`
+- Push devices (`PushDevice`), notifications and preferences are also removed by `ON DELETE CASCADE` (ATP-63 / ATP-65)
 - Soft-delete / anonymization (`deletedAt`) is deferred to a future LGPD hardening task
+
+### Logout and push devices (ATP-63)
+
+- App logout should call `POST /v1/devices/unregister` with the current `pushToken` (and/or `deviceId`) so the device stops receiving push for that account.
+- Account deletion removes all device rows via CASCADE; no separate client call is required.
 
 ## Profile photo (ATP-52)
 

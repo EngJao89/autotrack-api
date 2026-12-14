@@ -393,6 +393,34 @@ curl -X POST "http://localhost:3333/v1/vehicles/$VEHICLE_ID/estimates" \
   -d '{"title":"Troca de embreagem","items":[{"description":"Kit","category":"PART","quantity":1,"unitPriceCents":89000}]}'
 ```
 
+## Devices (push)
+
+Registro de dispositivos Expo para receber push (ATP-63). Somente o ator autenticado gerencia os próprios dispositivos; o `userId` nunca vem do body. Modelo: [`docs/push-devices.md`](docs/push-devices.md).
+
+| Método | Rota | Auth | Descrição |
+|---|---|---|---|
+| `PUT` | `/v1/devices` | Bearer ou `X-User-Id` | Registra/atualiza (idempotente por `pushToken`); reatribui se o token pertencia a outra conta |
+| `GET` | `/v1/devices` | Bearer ou `X-User-Id` | Lista dispositivos **ativos** do usuário |
+| `POST` | `/v1/devices/unregister` | Bearer ou `X-User-Id` | Desativa por `pushToken` e/ou `deviceId` (logout) |
+| `DELETE` | `/v1/devices/:id` | Bearer ou `X-User-Id` | Desativa pelo id (`404` se não for do usuário) |
+
+Body de registro: `{ "pushToken": "ExponentPushToken[…]", "platform": "IOS"|"ANDROID"|"WEB", "deviceId?": "…" }`.
+
+- Máximo **10** dispositivos ativos por usuário (`DEVICE_LIMIT_EXCEEDED`)
+- Token inválido → `400` `INVALID_PUSH_TOKEN`
+- Logout e exclusão de conta removem/desativam dispositivos; exclusão da conta usa CASCADE
+- Helpers internos para ATP-64: `listActiveTokens`, `deactivateInvalidTokens`, `purgeInactive`
+
+```bash
+curl -X PUT http://localhost:3333/v1/devices \
+  -H "Content-Type: application/json" -H "X-User-Id: $USER_ID" \
+  -d '{"pushToken":"ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]","platform":"ANDROID","deviceId":"install-1"}'
+curl http://localhost:3333/v1/devices -H "X-User-Id: $USER_ID"
+curl -X POST http://localhost:3333/v1/devices/unregister \
+  -H "Content-Type: application/json" -H "X-User-Id: $USER_ID" \
+  -d '{"pushToken":"ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]"}'
+```
+
 ## Notifications (caixa in-app)
 
 Histórico persistido para o app (ATP-65), independente do push chegar. Somente o dono acessa. Produzidas pelo serviço de envio (ATP-64); este módulo expõe leitura, leitura/marcado e preferências. Modelo: [`docs/notifications-inbox.md`](docs/notifications-inbox.md).
@@ -437,7 +465,7 @@ Controle por ambiente:
 - Habilitada por padrão quando `NODE_ENV !== production`
 - Force com `SWAGGER_ENABLED=true` ou `false` no `.env`
 
-Tags de domínio já registradas: `Auth`, `Users`, `Vehicles`, `Maintenance` (+ `Health`).
+Tags de domínio já registradas: `Auth`, `Users`, `Vehicles`, `Maintenance`, `Notifications`, `Devices` (+ `Health`).
 
 Plano para tipos/cliente TypeScript no mobile (ATP-12): [`docs/openapi-client-plan.md`](./docs/openapi-client-plan.md). Ainda **não** há gerador instalado nem client versionado.
 
