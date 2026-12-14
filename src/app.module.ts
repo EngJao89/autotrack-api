@@ -11,6 +11,7 @@ import { EstimatesModule } from './estimates/estimates.module';
 import { MaintenancesModule } from './maintenances/maintenances.module';
 import { MechanicLinksModule } from './mechanic-links/mechanic-links.module';
 import { MechanicProfilesModule } from './mechanic-profiles/mechanic-profiles.module';
+import { DevicesModule } from './devices/devices.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { UsersModule } from './users/users.module';
@@ -29,6 +30,7 @@ import { VehiclesModule } from './vehicles/vehicles.module';
     MechanicLinksModule,
     MechanicProfilesModule,
     NotificationsModule,
+    DevicesModule,
   ],
   controllers: [AppController],
   providers: [

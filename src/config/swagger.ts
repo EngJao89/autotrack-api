@@ -10,6 +10,13 @@ import { EstimateResponseDto } from '../estimates/dto/estimate-response.dto';
 import { CreateMaintenanceDto } from '../maintenances/dto/create-maintenance.dto';
 import { MaintenanceResponseDto } from '../maintenances/dto/maintenance-response.dto';
 import {
+  DeviceListResponseDto,
+  DeviceResponseDto,
+  UnregisterDeviceResponseDto,
+} from '../devices/dto/device-response.dto';
+import { RegisterDeviceDto } from '../devices/dto/register-device.dto';
+import { UnregisterDeviceDto } from '../devices/dto/unregister-device.dto';
+import {
   NotificationPreferenceResponseDto,
   UpdateNotificationPreferencesDto,
 } from '../notifications/dto/notification-preference.dto';
@@ -52,6 +59,7 @@ export function setupSwagger(app: INestApplication): void {
     .addTag('Maintenance', 'Manutenções')
     .addTag('Estimates', 'Orçamentos de reparo (ATP-38)')
     .addTag('Notifications', 'Caixa de notificações e preferências (ATP-65)')
+    .addTag('Devices', 'Registro e gestão de dispositivos para push (ATP-63)')
     .addTag('Health', 'Saúde da aplicação')
     .addBearerAuth(
       {
@@ -88,6 +96,11 @@ export function setupSwagger(app: INestApplication): void {
       MarkAllReadResponseDto,
       NotificationPreferenceResponseDto,
       UpdateNotificationPreferencesDto,
+      RegisterDeviceDto,
+      UnregisterDeviceDto,
+      DeviceResponseDto,
+      DeviceListResponseDto,
+      UnregisterDeviceResponseDto,
     ],
   });
 
