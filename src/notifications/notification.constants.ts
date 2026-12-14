@@ -1,7 +1,6 @@
 /**
- * Catálogo MVP de eventos de notificação (ATP-65).
- * Tipos novos ficam fora do escopo desta task; o ADR de catálogo (push events)
- * pode refinar textos/destinatários sem mudar o contrato da caixa.
+ * Tipos e limites da caixa de notificações (ATP-65).
+ * Catálogo completo (destinatários, textos, payload): `notification-catalog.ts` (ATP-62 / ADR 0008).
  */
 
 export const NOTIFICATION_EVENT_TYPES = [
@@ -27,22 +26,6 @@ export const NOTIFICATION_RESOURCE_TYPES = [
 
 export type NotificationResourceType =
   (typeof NOTIFICATION_RESOURCE_TYPES)[number];
-
-export type NotificationCatalogEntry = {
-  eventType: NotificationEventType;
-  /** Default: mostrar na caixa in-app. */
-  defaultInAppEnabled: boolean;
-  /** Default: enviar push. */
-  defaultPushEnabled: boolean;
-};
-
-/** Defaults do catálogo — ausência de preferência do usuário usa estes valores. */
-export const NOTIFICATION_EVENT_CATALOG: readonly NotificationCatalogEntry[] =
-  NOTIFICATION_EVENT_TYPES.map((eventType) => ({
-    eventType,
-    defaultInAppEnabled: true,
-    defaultPushEnabled: true,
-  }));
 
 /** Retenção da caixa (dias). Após o prazo, elegível a purge; conta excluída → CASCADE. */
 export const NOTIFICATION_RETENTION_DAYS = 90;

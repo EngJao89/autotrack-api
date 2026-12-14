@@ -423,7 +423,7 @@ curl -X POST http://localhost:3333/v1/devices/unregister \
 
 ## Notifications (caixa in-app)
 
-Histórico persistido para o app (ATP-65), independente do push chegar. Somente o dono acessa. Produzidas pelo serviço de envio (ATP-64); este módulo expõe leitura, leitura/marcado e preferências. Modelo: [`docs/notifications-inbox.md`](docs/notifications-inbox.md).
+Histórico persistido para o app (ATP-65), independente do push chegar. Somente o dono acessa. Produzidas pelo serviço de envio (ATP-64); este módulo expõe leitura, leitura/marcado e preferências. Modelo: [`docs/notifications-inbox.md`](docs/notifications-inbox.md). Catálogo de eventos e regras de destinatário (ATP-62): [`docs/push-event-catalog.md`](docs/push-event-catalog.md) / [ADR 0008](docs/adr/0008-push-event-catalog.md).
 
 | Método | Rota | Auth | Descrição |
 |---|---|---|---|

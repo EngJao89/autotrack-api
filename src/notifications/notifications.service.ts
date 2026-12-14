@@ -20,9 +20,9 @@ import {
   decodeNotificationCursor,
   encodeNotificationCursor,
 } from './notification-cursor';
+import { NOTIFICATION_EVENT_CATALOG } from './notification-catalog';
 import {
   NOTIFICATION_ERROR,
-  NOTIFICATION_EVENT_CATALOG,
   NOTIFICATION_EVENT_TYPES,
   NOTIFICATION_LIST_DEFAULT_LIMIT,
   NOTIFICATION_RESOURCE_TYPES,
